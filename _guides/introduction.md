@@ -37,14 +37,18 @@ For example, **NemoChonk Nano** can plan a change, **Qwen4** can implement it an
 
 ### Performance targets
 
-For interactive work, I use the following targets when deciding whether a model is practical for a given role. They are design goals for this setup. Actual performance depends on the model, hardware and context length.
+For interactive coding, I consider **around 20 tokens per second** the lower end of acceptable performance. At **30–50 tokens/s**, frequent exchanges with the assistant feel more comfortable. I can tolerate a slower model for a thorough code review that runs while I work on something else.
 
-| Metric | Target | Test conditions |
-|---|---|---|
-| Time to first token | Under 5 seconds | Short follow-up with the model loaded and the previous context available. |
-| Generation speed | At least 20 tokens/s, preferably 30–50 tokens/s | Measure after the first token on a representative coding task. Repeat with a long conversation. |
+| Generation speed | Time to generate 600 tokens |
+|---|---:|
+| 10 tokens/s | 60 seconds |
+| 20 tokens/s | 30 seconds |
+| 30 tokens/s | 20 seconds |
+| 50 tokens/s | 12 seconds |
 
-At 20 tokens/s, generating 600 tokens takes about 30 seconds. At 50 tokens/s, it takes 12 seconds. Count reasoning and tool calls as well as the visible answer. An agent may make several requests before it produces a patch.
+These estimates cover generation alone. Count tokens spent on reasoning and tool calls as well as the visible answer. An agent may make several requests before it produces a patch, so the waiting time adds up.
+
+For a short follow-up with the model already loaded and the previous context available, I aim for **under five seconds to the first token**. Measure that delay separately from generation speed. Repeat the test with a long conversation to see whether the model still meets both targets.
 
 Measure a model switch separately. Time the entire Nano → Qwen4 → Nano task, including loading weights, restoring or processing the conversation and running tests. A faster coding model may save less time on a small edit than it costs to switch twice. Compare both approaches on the same task and check that the resulting patches pass the same tests.
 
