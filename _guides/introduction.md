@@ -1,7 +1,7 @@
 ---
 title: "Introduction"
 short: Introduction
-description: "Privacy, control over model updates and the hardware cost of running a coding assistant locally."
+description: "Requirements for a local coding assistant on a desktop with room for one large model at a time."
 date: 2026-12-23 00:25:00 +0100
 step: 1
 permalink: /localllm/introduction/
@@ -11,7 +11,44 @@ permalink: /localllm/introduction/
 
 A coding assistant may include source files, stack traces, terminal output and screenshots in a single request. Running the model locally lets you keep those inputs on your own hardware, choose when to upgrade and test a new release against the same codebase before you switch.
 
-This guide starts with a clean Ubuntu installation. It separates the coding assistant from the software that runs the model, so you can change models without changing your editor or adding configuration files to every repository.
+## Requirements for agentic development
+
+The goal is to use a local coding assistant for everyday work in existing repositories. In an **agentic workflow**, the assistant can inspect the code, propose a change, edit files, run tests and use the results to decide what to do next.
+
+The main constraint is memory. The [reference desktop](#hardware-used-for-this-guide) has 64 GB of system RAM and two graphics cards with 16 GB and 8 GB of VRAM. With the models and long contexts chosen for this setup, we budget for **one large language model in memory at a time**. Several agents can still work on the same task by taking turns.
+
+- **Start in any repository.** Run `pi` from the project directory without adding configuration files or scripts to the project.
+- **Delegate when useful.** Let one agent handle a small fix. For a larger change, let it ask another agent to implement or review part of the work. Two agents can use the same model with separate conversations.
+- **Switch models without losing the task.** Unload the current model before loading the next one. Keep each agent’s history and reuse previously processed context when the engine supports it.
+- **Verify changes.** Give agents access to the files and commands they need, with separate permissions for reading, editing and running tests. For UI work, a vision-capable model should also be able to inspect screenshots.
+
+### Agent roles
+
+Start with one general-purpose agent. Split the work when a separate conversation, a different model or a narrower set of permissions would help.
+
+| Role | Responsibility | What it returns |
+|---|---|---|
+| Coordinator | Clarify the task, inspect the repository and decide what to delegate. | A plan, acceptance criteria and a final summary. |
+| Implementer | Make the change and run the relevant tests. | A patch, test results and any unresolved issues. |
+| Reviewer | Read the diff against the requirements and look for regressions. | Findings with file references and suggested checks. |
+| Visual reviewer, when needed | Compare screenshots with the expected UI at relevant screen sizes. | Specific layout or rendering problems. |
+
+For example, **NemoChonk Nano** can plan a change, **Qwen4** can implement it and run the tests, and **Nano** can return to review the diff and test results. The reviewer can start with a fresh conversation to evaluate the patch independently. The coordinator keeps the original plan.
+
+### Performance targets
+
+For interactive work, I use the following targets when deciding whether a model is practical for a given role. They are design goals for this setup. Actual performance depends on the model, hardware and context length.
+
+| Metric | Target | Test conditions |
+|---|---|---|
+| Time to first token | Under 5 seconds | Short follow-up with the model loaded and the previous context available. |
+| Generation speed | At least 20 tokens/s, preferably 30–50 tokens/s | Measure after the first token on a representative coding task. Repeat with a long conversation. |
+
+At 20 tokens/s, generating 600 tokens takes about 30 seconds. At 50 tokens/s, it takes 12 seconds. Count reasoning and tool calls as well as the visible answer. An agent may make several requests before it produces a patch.
+
+Measure a model switch separately. Time the entire Nano → Qwen4 → Nano task, including loading weights, restoring or processing the conversation and running tests. A faster coding model may save less time on a small edit than it costs to switch twice. Compare both approaches on the same task and check that the resulting patches pass the same tests.
+
+This guide starts from a clean Ubuntu installation. The current chapters cover the first steps toward that workflow, from compiling the engines to preparing model files and testing image input.
 
 ## Where the data goes
 
@@ -112,9 +149,9 @@ The first two models illustrate different installation paths. Choose just one to
 | [Ornith 1.5 35B A3B](/localllm/setup/ornith/) | Both the language and image weights are ready to use. It is the shorter route. | File checksums, tokenizer export and an image encoded on the CPU. |
 | [Qwen4 35B A3B](/localllm/setup/qwen4/) | The published weights need rearranging for Strata. This is the more useful route for understanding conversion. | Which original files remain necessary, how to prepare a prediction layer and what a screenshot looks like to the model. |
 
-For a larger coding workflow, consider **NemoChonk Nano** for planning and **Qwen4** for a coding task. A separate review could use the original model again. Other candidates include **Tess 4.5**, **Inkling 2 Mini**, **Hy4 Flash**, **Comet 60B** and **Muse Glimmer 1.5**. These are choices to evaluate on your own tasks. The two linked models are the ones with complete preparation chapters here.
+Other candidates for the same setup include **NemoChonk Nano**, **Tess 4.5**, **Inkling 2 Mini**, **Hy4 Flash**, **Comet 60B** and **Muse Glimmer 1.5**. The two linked models are the ones with preparation chapters here.
 
-Switching back to the planner raises two separate questions. Does the client still have the conversation? Can the engine reuse the computation for that conversation? The client can resend the history after a model switch. Without a compatible saved state, the engine must process it again. A model switch can therefore work correctly and still be slow.
+In the Nano → Qwen4 → Nano example, keeping Nano’s conversation and saving its computed state solve different problems. The client can resend the history after Nano reloads. If the engine also saved a compatible checkpoint, it can skip processing the matching part of that history again. This can save time on long conversations even though the model weights still have to load.
 
 ## Check the budget before downloading
 
@@ -125,10 +162,6 @@ The build chapter uses Ubuntu 26.04 on x86-64, a working NVIDIA driver and CUDA.
 
 Disk space, system RAM and GPU memory are separate budgets. At run time, the engine needs space for weights, temporary calculations and the state of the conversation. A longer context can consume more memory even when the weight files stay the same size.
 
-Time to the first token includes processing the prompt. Tokens per second during generation describe what happens afterwards. For a coding task, measure both. Reading a large repository excerpt can take longer than writing a short fix.
-
 ## Where to go next
 
 [Build Strata](/localllm/setup/strata/) to get the executables. Then [learn to read a model release](/localllm/setup/model-files/) before picking files. If you have already built the engine, you can start with the file guide.
-
-The current chapters take you through model preparation and a standalone image test. Connecting the server to a coding client and granting it access to a project are separate steps. You don't need to give any tool access to your code to follow these chapters.
