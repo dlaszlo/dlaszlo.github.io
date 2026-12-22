@@ -5,7 +5,7 @@ permalink: /localllm/
 description: "Build a local coding assistant on Ubuntu. Choose a runtime, compile Strata and prepare a model with vision."
 ---
 
-This guide follows a coding request from a terminal to a model running on your own hardware. Start with the introduction, build Strata on Ubuntu 26.04, then learn to read a model release before downloading it.
+Run a coding assistant on your own hardware and control which models and tools can access your projects. Start with privacy, model capabilities and memory requirements. Then build Strata on Ubuntu 26.04 and learn how to choose the right files for each engine.
 
 {% assign chapters = site.guides | sort: 'step' %}
 {% assign foundations = chapters | where_exp: 'item', "item.model != true" %}

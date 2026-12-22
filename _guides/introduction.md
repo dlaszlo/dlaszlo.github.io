@@ -1,7 +1,7 @@
 ---
 title: "Introduction"
 short: Introduction
-description: "What happens when you ask a local coding assistant to fix a test? Follow the request and choose a runtime."
+description: "Privacy, control over model updates and the hardware cost of running a coding assistant locally."
 date: 2026-12-23 00:25:00 +0100
 step: 1
 permalink: /localllm/introduction/
@@ -9,48 +9,66 @@ permalink: /localllm/introduction/
 
 {% include chapter.html %}
 
-Imagine opening a terminal in an existing project and giving your coding assistant this task.
+A coding assistant may include source files, stack traces, terminal output and screenshots in a single request. Running the model locally lets you keep those inputs on your own hardware, choose when to upgrade and test a new release against the same codebase before you switch.
 
-> Find out why the parser test fails on an empty string. Show me the smallest fix, run the test again and explain what changed.
+This guide starts with a clean Ubuntu installation. It separates the coding assistant from the software that runs the model, so you can change models without changing your editor or adding configuration files to every repository.
 
-A language model can suggest a fix. To investigate *your* failure, something also has to find the test, read the code, run the test command and return the result to the model. You can run all those pieces on your own computer.
+## Where the data goes
 
-The goal of this guide is to understand that setup well enough to build it again from a clean Ubuntu installation. You should be able to change the model without changing how you work in the repository, and to tell which part failed when a request goes wrong.
+A **large language model** (LLM) processes a sequence of **tokens**, which can represent words, parts of words, punctuation or whitespace. Its **weights** are the numbers it learned during training. Using those weights to predict new tokens is called **inference**.
 
-## What does local mean?
+Local inference keeps the model computation on your machine. Check the rest of the system separately. A web search tool sends queries to a third party, an extension may log prompts and a client with a cloud fallback may forward a conversation if the local server fails. For private work, verify which endpoints the client uses, where it stores history and which tools have network access.
 
-A **large language model** (LLM) takes a sequence of tokens and predicts what can come next. Tokens can be words, pieces of words, punctuation or whitespace. The model's learned numbers are called **weights**. The calculation that uses them to produce a response is **inference**.
+## Control over updates and permissions
 
-Local inference means the machine running those calculations is under your control. You can choose which model reads your code, decide how much memory it can use and run without sending each prompt to a hosted model. You also take responsibility for downloads, updates, memory limits and the commands the assistant can run.
+Safety controls matter when a coding assistant can run commands or modify files. Depending on a single provider also concentrates decisions about model access, updates and acceptable use in one place. For example, [Anthropic’s December 2026 announcement](https://www.anthropic.com/news/expanding-safeguards-ai-research) describes how some requests involving language model pretraining can fall back to an earlier model. If you are comparing results across runs, it matters which model actually answered each request.
 
-Local inference alone says little about network access. A tool can still fetch a URL, a package manager can contact a registry and a client can be configured to use a remote endpoint. Check those settings separately before working with private code.
+With an **open-weight model**, you can download the weights and keep a specific release under its license. Before upgrading, you can check whether the new version handles your usual tasks, refuses legitimate requests or breaks tool calling. You can roll back to the previous version and keep the same access controls. For example, a review assistant can have read-only access to the repository regardless of which model you use.
 
-## Follow one request
+## How close are local models to the frontier?
 
-The simplest useful test needs just one model. Here is how the pieces fit together in the larger setup.
+One way to measure the gap is to ask when a proprietary model first reached the score of a model whose weights you can download today. [Sebastian Raschka’s December 2026 comparison](https://sebastianraschka.com/llm-architecture-gallery/open-weight-gap/) uses the Artificial Analysis Progress Index v1. Three releases illustrate the range.
+
+| Open weights released | Score | First proprietary model to reach that score or higher | Gap at release |
+|---|---:|---|---:|
+| Qwen4 35B A3B, Dec 3 | 305.0 | GPT-5.4, Mar 5 | 273 days |
+| Mistral 5 Nano, Dec 17 | 323.8 | Claude Fable 5, Jun 9 | 191 days |
+| Muse Glimmer 1.5, Dec 18 | 323.6 | Claude Fable 5, Jun 9 | 192 days |
+
+For these three releases, the gap was roughly **six to nine months** on this index. The scores describe the evaluated models. They do not predict how a particular quantized copy will handle a large repository, choose tools or interpret a screenshot. For a coding assistant, I would also compare how often it produces a patch that passes the project's tests, how much intervention it needs and how long the whole task takes.
+
+## What fits on consumer hardware?
+
+The size of the weights explains why this has become practical on a desktop. Storing 35 billion parameters at 16 bits apiece takes about 70 GB. At four bits apiece the raw calculation drops to 17.5 GB. **Quantization** reduces the number of bits used to store weights. Real files also contain scaling factors, metadata and some tensors stored at higher precision.
+
+For example, the [Ornith language model in this guide](/localllm/setup/ornith/) occupies about 20.2 GiB. Even the weights alone exceed the memory of a 16 GiB graphics card. The engine also needs working memory and a cache for the conversation. Depending on the engine, you can choose a smaller model, split the work across GPUs or keep some weights in system RAM at a cost in speed.
+
+[Meta describes Muse Glimmer 1.5](https://research.meta.ai/blog/muse-glimmer-1-5) as a 30B model that can run on a single consumer GPU. Whether local inference saves you money depends on the hardware you already own, electricity costs and how often you use it. Measure the time to complete a typical task before buying more memory or a faster card.
+
+## Architecture of the local setup
+
+Start with one model and a direct connection to its server. The optional router becomes useful when several models share the same hardware.
 
 ```text
-You, in a project directory
-  ↓  “Why does this test fail?”
-Pi, the coding assistant
-  ↓  conversation and available tools
-llama-swap, when switching models
-  ↓  request for a particular model
-Strata server
+Pi · conversation, project access and tool permissions
+  ↓  messages, tool definitions and optional images
+llama-swap · optional model routing
+  ↓  request to the selected local server
+Strata server · chat template, tokenizer and image reader
   ↓  token IDs and optional image embeddings
-Inference engine + model weights
-  ↑  generated tokens
+Inference engine · model weights and conversation cache
+  ↑  generated tokens returned to the server
 ```
 
 1. **The coding assistant** manages the conversation. A client such as [Pi](https://pi.dev/) describes tools the model can request, such as reading a file or running a command. An agent harness is the software that manages this loop.
 2. **The optional router** selects a backend by model name. [llama-swap](https://github.com/mostlygeek/llama-swap) can start the requested server and unload another one to free memory. For one model, a client can connect directly to its server.
 3. **The server** formats the messages according to the model's chat template. Its tokenizer turns that text into token IDs. When you attach a screenshot, a compatible image reader also supplies numerical representations of the image.
 4. **The engine** runs the model on the available hardware. The server decodes the resulting tokens and returns text or a structured request to use a tool.
-5. **The client** decides whether the requested action is allowed. If the test runs, the client can send the failure message back to the model. The next answer can then refer to actual output.
+5. **The client** decides whether the requested action is allowed. For example, it can run a test and send the output back to the model for the next turn.
 
 This separation helps with debugging. If a standalone engine can generate text but the assistant cannot open a test file, check the client's working directory and tool permissions first. If a model loads as text only, check the image reader and the server's model configuration before rebuilding the engine.
 
-## Which software can run a model?
+## Choosing an inference runtime
 
 You only need one inference route to get started. Some tools offer a complete application, while others let you control the engine directly.
 
@@ -66,7 +84,7 @@ Check support for the exact architecture, weight format, vision components and h
 
 This series uses the linked Strata fork. It makes several useful distinctions visible. You can build two executables with the same name but different dimensions, inspect a model before allocating GPU memory and test the vision encoder without starting the language model. The other tools in the table are alternatives. You can skip installing them.
 
-## Which models are in the guide?
+## Model selection
 
 The first two models illustrate different installation paths. Choose just one to start.
 
