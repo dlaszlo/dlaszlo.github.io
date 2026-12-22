@@ -1,0 +1,35 @@
+---
+---
+
+@use 'abstracts/variables' with (
+  $theme: '{{ site.theme_mode }}'
+);
+
+/* prettier-ignore */
+@use 'main
+{%- if jekyll.environment == 'production' -%}
+  .bundle
+{%- endif -%}
+';
+
+/* append your custom style below */
+
+#sidebar .site-title { letter-spacing: -.04em; }
+#sidebar .site-subtitle { max-width: 15em; line-height: 1.45; }
+#main-wrapper .setup-list {
+  list-style: none;
+  padding: 0;
+  li { margin: 0 0 1rem; }
+  a {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 1rem;
+    padding: 1.1rem;
+    border: 1px solid var(--main-border-color);
+    border-radius: .85rem;
+    &:hover { background-color: var(--sidebar-hover-bg); }
+  }
+  span { grid-row: span 2; font: bold 1.1rem/1.6 monospace; }
+  strong { font-size: 1.1rem; }
+  small { color: var(--text-muted-color); line-height: 1.5; margin-top: .35rem; }
+}
