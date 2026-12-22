@@ -19,11 +19,15 @@ A **large language model** (LLM) processes a sequence of **tokens**, which can r
 
 Local inference keeps the model computation on your machine. Check the rest of the system separately. A web search tool sends queries to a third party, an extension may log prompts and a client with a cloud fallback may forward a conversation if the local server fails. For private work, verify which endpoints the client uses, where it stores history and which tools have network access.
 
-## Control over updates and permissions
+## Keeping quality predictable over time
 
-Safety controls matter when a coding assistant can run commands or modify files. Depending on a single provider also concentrates decisions about model access, updates and acceptable use in one place. For example, [Anthropic’s December 2026 announcement](https://www.anthropic.com/news/expanding-safeguards-ai-research) describes how some requests involving language model pretraining can fall back to an earlier model. If you are comparing results across runs, it matters which model actually answered each request.
+A hosted coding assistant can behave differently even when your code and client configuration stay the same. Depending on the service, the provider can change the model, inference settings, runtime environment or usage restrictions without asking you to approve each change. For example, [Anthropic’s December 2026 announcement](https://www.anthropic.com/news/expanding-safeguards-ai-research) describes how some requests involving language model pretraining can fall back to an earlier model.
 
-With an **open-weight model**, you can download the weights and keep a specific release under its license. Before upgrading, you can check whether the new version handles your usual tasks, refuses legitimate requests or breaks tool calling. You can roll back to the previous version and keep the same access controls. For example, a review assistant can have read-only access to the repository regardless of which model you use.
+With an **open-weight model**, you can download the weights and keep a specific release under its license. Once you have a setup that works well, keep the exact model files, pin the engine and library versions, and save the prompt template and generation settings. You decide when to change any of them.
+
+For example, keep a small set of code reviews with known defects. Before upgrading the engine, run both versions on the same inputs and compare how often each finds the defects and how many false alarms it raises. Individual answers can vary even with the same settings. Keeping the working setup gives you a baseline for measuring quality over time and a version to roll back to if quality drops.
+
+Tool permissions remain a separate safety control. A review assistant can have read-only access to the repository regardless of which model you use.
 
 ## How close are local models to the frontier?
 
