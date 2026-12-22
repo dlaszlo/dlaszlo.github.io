@@ -49,6 +49,21 @@ For example, the [Ornith language model in this guide](/localllm/setup/ornith/) 
 
 [Meta describes Muse Glimmer 1.5](https://research.meta.ai/blog/muse-glimmer-1-5) as a 30B model that can run on a single consumer GPU. Whether local inference saves you money depends on the hardware you already own, electricity costs and how often you use it. Measure the time to complete a typical task before buying more memory or a faster card.
 
+## Hardware used for this guide
+
+I built Strata on the following desktop. Use these specifications as a reference when estimating memory requirements and choosing a CUDA build target. You can follow the guide with different hardware.
+
+| Component | Configuration |
+|---|---|
+| CPU | Intel Core i5-12500, 6 cores and 12 threads |
+| System memory | 64 GB DDR4-3200 |
+| Primary GPU | NVIDIA GeForce RTX 4070 Ti SUPER, 16 GB VRAM |
+| Secondary GPU | NVIDIA GeForce RTX 4060, 8 GB VRAM |
+| Storage | 1 TB NVMe SSD |
+| Build environment | Ubuntu 26.04.1 LTS (x86-64), GCC 13, CUDA Toolkit 13.3 |
+
+Both GPUs have CUDA compute capability **8.9**, so one [CUDA build target](/localllm/setup/strata/#choose-the-gpu-architecture) (`89`) covers both cards. Their memory stays separate. To use both cards for a model like Ornith, the engine must support splitting the workload, and each card must have room for its share of the weights, cache and working buffers.
+
 ## Architecture of the local setup
 
 Start with one model and a direct connection to its server. The optional router becomes useful when several models share the same hardware.
