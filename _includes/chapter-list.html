@@ -1,0 +1,5 @@
+<ol class="setup-list" start="{{ include.chapters.first.step }}">
+{% for guide in include.chapters %}
+  <li><a href="{{ guide.url | relative_url }}"><span>{{ guide.step | prepend: '0' | slice: -2, 2 }}</span><strong>{{ guide.title | escape }}</strong><small>{{ guide.description | escape }}</small></a></li>
+{% endfor %}
+</ol>

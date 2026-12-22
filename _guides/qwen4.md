@@ -2,15 +2,16 @@
 title: "Qwen4 with vision, one file at a time"
 description: "Turn two GGUF shards into a 40-layer model for Strata. See where the 41st layer goes, prepare MTP and check the image reader."
 date: 2026-12-22 17:00:00 +0100
-categories: [Local LLM, Setup]
-tags: [qwen4, vision, gguf]
-series: Setup
-step: 3
+step: 5
+model: true
+short: Qwen4
 permalink: /localllm/setup/qwen4/
 image:
   path: /assets/img/qwen4.svg
   alt: "A matrix separating into groups of rows"
 ---
+
+{% include chapter.html %}
 
 Why would a converter remove a layer from a model you just downloaded? In Qwen4, the first 40 layers compute the main model’s predictions. Layer 41 helps predict further ahead. Strata loads those two parts separately.
 
@@ -523,5 +524,3 @@ For a server profile record the paths while this shell is open. The variable nam
 | Images | Enable `--vision` and configure the server with `strata-vision` and this model's `QWEN_VISION` |
 
 The first shard and source MTP file are useful for rebuilding. The second shard and the vision file are live dependencies.
-
-[Back to Local LLM](/localllm/) · [Prepare Ornith](/localllm/setup/ornith/)

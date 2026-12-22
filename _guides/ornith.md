@@ -2,15 +2,16 @@
 title: "Ornith 1.5 with vision"
 description: "Check two ready-made GGUF files, extract the tokenizer and test image encoding before starting the language model."
 date: 2026-12-22 16:00:00 +0100
-categories: [Local LLM, Setup]
-tags: [ornith, vision, gguf]
-series: Setup
-step: 2
+step: 4
+model: true
+short: Ornith 1.5
 permalink: /localllm/setup/ornith/
 image:
   path: /assets/img/ornith.svg
   alt: "An origami bird and a grid of image patches"
 ---
+
+{% include chapter.html %}
 
 Ornith 1.5 comes as two ready-to-use GGUF files. The larger one contains the language model. The smaller one lets the image reader turn pixels into vectors that the language model understands.
 
@@ -132,5 +133,3 @@ This proves that the CPU reader turns an image into usable rows of numbers. To t
 ## What to keep
 
 For the server profile retain `ORNITH_MODEL`, `ORNITH_PREP/tokenizer/` and `VISION_FILE`. The engine takes the language file through `--native` and the switch `--vision`. The server's `vision` section identifies the `strata-vision` executable and the matching projector. Ornith's MTP weights are already in the language GGUF. There is no separate Qwen4-style trunk or MTP conversion here.
-
-[Back to Local LLM](/localllm/) · [Prepare Qwen4](/localllm/setup/qwen4/)

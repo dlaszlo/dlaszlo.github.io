@@ -36,11 +36,21 @@ kramdown:
       start_line: 1
 
 collections:
+  guides:
+    output: true
+    sort_by: step
   tabs:
     output: true
     sort_by: order
 
 defaults:
+  - scope:
+      path: ""
+      type: guides
+    values:
+      layout: post
+      comments: false
+      toc: true
   - scope:
       path: "" # An empty string here means all files in the project
       type: posts

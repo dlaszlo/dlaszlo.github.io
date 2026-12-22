@@ -1,16 +1,16 @@
 ---
 title: "Building Strata from source with CUDA"
-description: "Which binary runs which model? Build two Strata geometries and a CPU image reader side by side on Ubuntu."
+description: "Which binary runs which model? Build two Strata geometries and a CPU image reader side by side on Ubuntu 26.04."
 date: 2026-12-22 15:00:00 +0100
-categories: [Local LLM, Setup]
-tags: [strata, cuda, cmake]
-series: Setup
-step: 1
+step: 2
+short: Building Strata
 permalink: /localllm/setup/strata/
 image:
   path: /assets/img/strata.svg
   alt: "Three build targets branching from one source tree"
 ---
+
+{% include chapter.html %}
 
 A single Strata checkout can produce two executables with exactly the same name. The difference is inside them. Qwen4 and Ornith use different model dimensions, so building one over the other would leave you with the wrong executable for one of the models.
 
@@ -277,6 +277,6 @@ uv pip check --python terminal/.venv/bin/python
 
 The explicit Python path keeps the packages separate from the system Python. The model tools use NumPy and Strata's own GGUF reader. The same requirements file includes the server's template and image libraries.
 
-## Choose a model
+## Before you download weights
 
-[Prepare Ornith with its vision projector](/localllm/setup/ornith/) for the short path with ready-made GGUF files. [Prepare Qwen4 with MTP and vision](/localllm/setup/qwen4/) to see why some weights need rearranging first.
+You now have a way to run a model and read a picture. The next decision is which files to give those programs. [Read the model file guide](/localllm/setup/model-files/) to see why a single release can include dozens of downloads, and why you may only need two.

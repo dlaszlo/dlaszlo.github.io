@@ -2,25 +2,21 @@
 icon: fas fa-microchip
 order: 0
 permalink: /localllm/
+description: "Build a local coding assistant on Ubuntu. Choose a runtime, compile Strata and prepare a model with vision."
 ---
 
-## Setup
+This guide follows a coding request from a terminal to a model running on your own hardware. Start with the introduction, build Strata on Ubuntu 26.04, then learn to read a model release before downloading it.
 
-Build Strata on Ubuntu, then pick a model. Each guide starts with public downloads and ends with a check of the image reader. Ornith needs less preparation. Qwen4 takes you through weight conversion.
+{% assign chapters = site.guides | sort: 'step' %}
+{% assign foundations = chapters | where_exp: 'item', "item.model != true" %}
+{% assign models = chapters | where: 'model', true %}
 
-{% assign local_posts = site.categories['Local LLM'] %}
-{% assign guides = local_posts | where: 'series', 'Setup' | sort: 'step' %}
-<ol class="setup-list">
-{% for guide in guides %}
-  <li><a href="{{ guide.url | relative_url }}"><span>{{ guide.step | prepend: '0' | slice: -2, 2 }}</span><strong>{{ guide.title | escape }}</strong><small>{{ guide.description | escape }}</small></a></li>
-{% endfor %}
-</ol>
+## Getting started
 
-{% assign notes = local_posts | where_exp: 'item', "item.series != 'Setup'" %}
-{% if notes.size > 0 %}
-## Field notes
+{% include chapter-list.html chapters=foundations %}
 
-{% for note in notes %}
-- [{{ note.title }}]({{ note.url | relative_url }})
-{% endfor %}
-{% endif %}
+## Model guides
+
+Choose either model. Ornith has fewer preparation steps. Qwen4 shows how to split and repack weights. Both guides include a test you can run before starting the language model.
+
+{% include chapter-list.html chapters=models %}

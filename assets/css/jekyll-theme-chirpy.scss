@@ -33,3 +33,35 @@
   strong { font-size: 1.1rem; }
   small { color: var(--text-muted-color); line-height: 1.5; margin-top: .35rem; }
 }
+
+.blog-intro {
+  padding: clamp(2rem, 8vw, 6rem) 0;
+  max-width: 39rem;
+  h1 { font-size: clamp(2.2rem, 4vw, 3.65rem); line-height: 1.12; letter-spacing: -.045em; margin: 1.6rem 0; }
+  p:not(.blog-signature) { max-width: 31rem; color: var(--text-muted-color); font-size: 1.12rem; line-height: 1.7; margin-bottom: 1.7rem; }
+  .blog-signature { font: bold 1.25rem monospace; span { color: #0c9d84; } }
+}
+.chapter-label {
+  display: flex;
+  align-items: baseline;
+  gap: .85rem;
+  margin-bottom: 1.3rem;
+  font-size: .94rem;
+  span { color: var(--text-muted-color); }
+}
+.chapter-nav {
+  display: flex;
+  gap: .75rem;
+  margin-bottom: 1.5rem;
+  a {
+    flex: 1;
+    border: 1px solid var(--main-border-color);
+    border-radius: .75rem;
+    padding: .8rem 1rem;
+    line-height: 1.4;
+    font-weight: 600;
+    &:hover { background-color: var(--sidebar-hover-bg); }
+    &:last-child { text-align: right; }
+  }
+  small { display: block; color: var(--text-muted-color); font-weight: 400; margin-bottom: .3rem; }
+}

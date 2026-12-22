@@ -15,9 +15,13 @@ bundle exec jekyll serve --host 127.0.0.1
 
 Open [the local preview](http://127.0.0.1:4000/localllm/). Some distributions name the Bundler executable `bundle3.3`.
 
-## Add a model guide
+## Choose a content type
 
-Create a dated Markdown post in `_posts`. Use the metadata from the Ornith post, a unique permalink, a cover and the next step number. The Local LLM tab lists posts with category `Local LLM` and series `Setup` in step order. Omit the series for field notes.
+- **Blog post.** Use a dated Markdown file in `_posts/` for news, experiments and opinions. Only posts appear on the blog homepage, in the feed and in the date archive. A short welcome appears until the first post is published.
+- **Page.** Use `_tabs/` for permanent destinations such as About and the Local LLM table of contents.
+- **Guide chapter.** Put long-form instructional articles in `_guides/`. Copy the metadata from the Ornith guide. Use a unique permalink, a short label, a cover if useful and a numeric `step`. Add `model: true` to file it under Model guides. Leave out post categories and tags. Include `{% include chapter.html %}` before the body. The Local LLM index and chapter links follow `step`, independent of publication date. Both guides and posts appear in search.
+
+## Add a model guide
 
 Write for someone starting with a clean Ubuntu installation. Every required input must be available from a public source. Omit personal device details, private storage, internal services, local scripts and workstation-specific paths. Explain how readers can discover values for their own systems.
 

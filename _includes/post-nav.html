@@ -1,0 +1,55 @@
+{% if page.collection == 'guides' %}
+  {% assign chapters = site.guides | sort: 'step' %}
+  {% for chapter in chapters %}
+    {% if chapter.url == page.url %}
+      {% assign earlier = forloop.index0 | minus: 1 %}
+      {% assign later = forloop.index %}
+      <nav class="chapter-nav" aria-label="Local LLM chapters">
+        {% unless forloop.first %}
+          <a href="{{ chapters[earlier].url | relative_url }}"><small>← Previous</small>{{ chapters[earlier].short | escape }}</a>
+        {% endunless %}
+        {% if forloop.last %}
+          <a href="{{ '/localllm/' | relative_url }}"><small>Back to</small>Local LLM</a>
+        {% else %}
+          <a href="{{ chapters[later].url | relative_url }}"><small>Next →</small>{{ chapters[later].short | escape }}</a>
+        {% endif %}
+      </nav>
+      {% break %}
+    {% endif %}
+  {% endfor %}
+{% elsif page.previous or page.next %}
+<!-- Navigation buttons at the bottom of the post. -->
+
+<nav class="post-navigation d-flex justify-content-between" aria-label="Post Navigation">
+  {% assign previous = site.data.locales[include.lang].post.button.previous %}
+  {% assign next = site.data.locales[include.lang].post.button.next %}
+
+  {% if page.previous.url %}
+    <a
+      href="{{ site.baseurl }}{{ page.previous.url }}"
+      class="btn btn-outline-primary"
+      aria-label="{{ previous }}"
+    >
+      <p>{{ page.previous.title }}</p>
+    </a>
+  {% else %}
+    <div class="btn btn-outline-primary disabled" aria-label="{{ previous }}">
+      <p>-</p>
+    </div>
+  {% endif %}
+
+  {% if page.next.url %}
+    <a
+      href="{{ site.baseurl }}{{page.next.url}}"
+      class="btn btn-outline-primary"
+      aria-label="{{ next }}"
+    >
+      <p>{{ page.next.title }}</p>
+    </a>
+  {% else %}
+    <div class="btn btn-outline-primary disabled" aria-label="{{ next }}">
+      <p>-</p>
+    </div>
+  {% endif %}
+</nav>
+{% endif %}
