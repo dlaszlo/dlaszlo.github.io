@@ -89,3 +89,53 @@ Language output: consolidated-00004-of-00004.safetensors
 ```
 
 All 276 tensors used by Strata’s [Nano image reader](https://github.com/dlaszlo/strata/blob/main/terminal/tools/nano_vision.py) are in shard 3, alongside language weights. The smallest file, shard 4, holds many multi-token prediction tensors **and** `output.weight`, the matrix that produces the language model’s vocabulary scores. Keep all four shards available for conversion, even if you intend to disable MTP.
+
+## Read the architecture in params.json
+
+```bash
+cat "$NANO_SRC/params.json"
+```
+
+The name `95B-A7B` describes two different costs. Storage depends on the total number of weights. The work to generate one token depends in part on which weights the model uses for that token. The `moe` section and `hybrid_layer_pattern` show how these numbers can be so different.
+
+| Setting | Value | Meaning |
+|---|---:|---|
+| `n_layers` | 72 | Number of sublayers in the main model’s hybrid pattern |
+| `dim` | 3,072 | Width of the language model’s internal representation |
+| `moe.num_experts` | 512 | Routed experts available in each mixture-of-experts sublayer |
+| `moe.num_experts_per_tok` | 10 | Experts the router selects for each token at that sublayer |
+| `moe.num_shared_experts` | 1 | Additional expert used for every token at that sublayer |
+| `moe.expert_latent_dim` | 768 | Width of the vector passed to the routed experts |
+| `moe.expert_hidden_dim` | 4,096 | Width inside each routed expert |
+
+In [Strata’s configuration reader](https://github.com/dlaszlo/strata/blob/main/engine/src/nemochonk/nc_config.hpp), each `E` in the pattern denotes a mixture-of-experts sublayer. There are 28 of these. Each has its own set of 512 experts. A token passes through all 28 routers, each of which selects ten experts independently.
+
+Each routed expert has two weight matrices. The first takes a vector from 768 values to 4,096 and the second projects it back to 768. Together they contain 2 × 768 × 4,096 = 6,291,456 weights. You can calculate the totals from the configuration without loading the model.
+
+```bash
+terminal/.venv/bin/python - "$NANO_SRC/params.json" <<'PY'
+import json, sys
+from pathlib import Path
+
+cfg = json.loads(Path(sys.argv[1]).read_text())
+moe = cfg["moe"]
+layers = cfg["hybrid_layer_pattern"].count("E")
+experts = moe["num_experts"]
+active = moe["num_experts_per_tok"]
+per_expert = 2 * moe["expert_latent_dim"] * moe["expert_hidden_dim"]
+
+print("MoE sublayers:", layers)
+print("Routed experts per token:", layers * active, "of", layers * experts)
+print("Routed weights in the model:", f"{layers * experts * per_expert:,}")
+print("Routed weights per token:", f"{layers * active * per_expert:,}")
+PY
+```
+
+```text
+MoE sublayers: 28
+Routed experts per token: 280 of 14336
+Routed weights in the model: 90,194,313,216
+Routed weights per token: 1,761,607,680
+```
+
+These figures cover only the routed experts. The shared experts, attention, routers and other parts of the model contribute to Mistral’s overall figure of 6.7 billion active parameters. The practical consequence is that a token skips about 88.4 billion routed weights, but the next token may need a different set. The converter must preserve all the experts.
