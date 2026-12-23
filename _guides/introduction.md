@@ -164,14 +164,15 @@ This separation helps with debugging. If a standalone engine can generate text b
 
 ## Model selection
 
-The first two models illustrate different installation paths. Choose just one to start.
+The models illustrate different installation paths. Choose just one to start.
 
 | Model | Why start here? | What you will check |
 |---|---|---|
 | [Ornith 1.5 35B A3B](/localllm/setup/ornith/) | Both the language and image weights are ready to use. It is the shorter route. | File checksums, tokenizer export and an image encoded on the CPU. |
 | [Qwen4 35B A3B](/localllm/setup/qwen4/) | The published weights need rearranging for Strata. This is the more useful route for understanding conversion. | Which original files remain necessary, how to prepare a prediction layer and what a screenshot looks like to the model. |
+| [Mistral 5 Nano](/localllm/setup/nano/) | Start with the original NemoChonk weights. | Locate language and image tensors in the source checkpoint. |
 
-Other candidates for the same setup include **NemoChonk Nano**, **Tess 4.5**, **Inkling 2 Mini**, **Hy4 Flash**, **Comet 60B** and **Muse Glimmer 1.5**. The two linked models are the ones with preparation chapters here.
+Other candidates for the same setup include **Tess 4.5**, **Inkling 2 Mini**, **Hy4 Flash**, **Comet 60B** and **Muse Glimmer 1.5**.
 
 ## Check the budget before downloading
 
@@ -179,6 +180,7 @@ The build chapter uses Ubuntu 26.04 on x86-64, a working NVIDIA driver and CUDA.
 
 - **Ornith** needs about 22 GiB of free space for the two downloads and the small tokenizer export.
 - **Qwen4** needs about 70 GiB for the downloads and conversion outputs together. The build directory and optional experiments need additional room.
+- **Nano** needs about 59 GiB for the source checkpoint alone. Allow roughly 130 GiB if you also convert it on the same drive.
 
 Disk space, system RAM and GPU memory are separate budgets. At run time, the engine needs space for weights, temporary calculations and the state of the conversation. A longer context can consume more memory even when the weight files stay the same size.
 

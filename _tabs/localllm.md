@@ -17,6 +17,6 @@ Run a coding assistant on your own hardware and control which models and tools c
 
 ## Model guides
 
-Choose either model. Ornith has fewer preparation steps. Qwen4 shows how to split and repack weights. Both guides include a test you can run before starting the language model.
+Ornith has the fewest preparation steps. Qwen4 shows how to split and repack weights. The Nano chapter starts with the original Safetensors files and their index.
 
 {% include chapter-list.html chapters=models %}

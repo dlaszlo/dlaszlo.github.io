@@ -28,7 +28,7 @@ There are three jobs here. CMake writes a build plan. Ninja follows it, invoking
 |---|---|---|
 | Qwen4 35B A3B | `strata` with `q4_lite` | `q4_lite/strata` |
 | Ornith 1.5 | `strata` with `flash_next` | `flash_next/strata` |
-| Pictures with either model | `strata-vision` | `vision/bin/strata-vision` |
+| Pictures with Ornith or Qwen4 | `strata-vision` | `vision/bin/strata-vision` |
 | Nano | `strata-nemochonk` | `q4_lite/nemochonk/strata-nemochonk` |
 | Tess and Inkling 2 Mini | `strata-inkling` | `q4_lite/src/inkling2/strata-inkling` |
 | Comet and Muse Glimmer | `strata-comet` and `strata-glimmer` | Separate programs in `q4_lite/` |

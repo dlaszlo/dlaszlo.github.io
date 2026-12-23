@@ -118,7 +118,7 @@ Drafting can save time when enough proposals are accepted. It also consumes memo
 
 ## Where the files go
 
-The [build chapter](/localllm/setup/strata/#get-the-source) uses `~/strata` as the root of the checkout. The following tree shows the relevant directories after preparing both examples. Each model chapter creates its own directory, so you only need the one you plan to use.
+The [build chapter](/localllm/setup/strata/#get-the-source) uses `~/strata` as the root of the checkout. The following tree shows the relevant directories for the three examples. Each model chapter creates its own directory, so you only need the one you plan to use.
 
 ```text
 ~/strata/
@@ -132,6 +132,7 @@ The [build chapter](/localllm/setup/strata/#get-the-source) uses `~/strata` as t
 │   ├── tools/              Conversion and inspection tools
 │   └── serve/              Model server
 └── models/
+    ├── nemochonk-nano-95b-a7b/
     ├── ornith-1.5-35b-a3b/
     └── qwen4-35b-a3b/
 ```
@@ -149,7 +150,7 @@ If a source file already exists elsewhere, set the corresponding input variable 
 
 ### The tokenizer files
 
-Both models use the same export format. Ornith puts the files in `tokenizer/`. Qwen4 puts them in `pack/tokenizer/`. Keep each export with the model that produced it, even when two vocabularies have the same size.
+Ornith and Qwen4 use the same export format. Ornith puts the files in `tokenizer/`. Qwen4 puts them in `pack/tokenizer/`. Keep each export with the model that produced it, even when two vocabularies have the same size.
 
 | File | Purpose |
 |---|---|
@@ -166,5 +167,6 @@ Both models use the same export format. Ornith puts the files in `tokenizer/`. Q
 | [Ornith with vision](/localllm/setup/ornith/) | Language GGUF and matching BF16 projector | Verify both, export the tokenizer and encode a PNG. |
 | [Qwen4 with vision and MTP](/localllm/setup/qwen4/) | Both UD-Q4_K_XL shards, Q8_0 MTP and the F16 projector | Build the trunk and runtime files, keep shard 2 available and inspect the image embeddings. |
 | Optional Qwen4 DFlash2 | The drafter's `model.safetensors` and `config.json` | Inspect the tensor header and prepare the separate draft pack. |
+| [Mistral 5 Nano](/localllm/setup/nano/) | Four Safetensors shards, the index, `params.json` and `tekken.json` | Inspect the original checkpoint before conversion. |
 
-You can go straight to either model chapter. The Qwen4 instructions do not depend on any Ornith files.
+You can start with any model chapter. Each uses its own weights.
