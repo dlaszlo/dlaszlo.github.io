@@ -65,3 +65,51 @@
   }
   small { display: block; color: var(--text-muted-color); font-weight: 400; margin-bottom: .3rem; }
 }
+
+// Wrap prose and long model filenames without changing code block layout.
+.content .table-wrapper > table {
+  width: 100%;
+
+  :is(th, td) {
+    padding: .6rem clamp(.4rem, 1vw, .9rem);
+    white-space: normal;
+    overflow-wrap: break-word;
+    vertical-align: top;
+    line-height: 1.5;
+
+    @media (max-width: 575px) { overflow-wrap: anywhere; }
+    code { white-space: normal; overflow-wrap: anywhere; }
+  }
+}
+
+@media (max-width: 575px) {
+  .content .table-wrapper > table.guide-stack {
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    tbody tr {
+      display: grid;
+      gap: .55rem;
+      padding: .8rem;
+    }
+
+    tbody td {
+      padding: 0;
+      text-align: left !important; // Override Markdown's inline column alignment.
+
+      &::before {
+        content: attr(data-label) / '';
+        display: block;
+        font-size: .82rem;
+        color: var(--text-muted-color);
+      }
+
+      &:first-child { font-weight: 600; }
+    }
+  }
+}
