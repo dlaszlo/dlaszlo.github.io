@@ -62,11 +62,16 @@ The package `ninja-build` installs the command `ninja`. The last line can report
 
 ### Get the source
 
-From a parent directory where you keep projects, clone [the Strata fork used in this series](https://github.com/dlaszlo/strata). If you already have the repository, enter its root and check your branch and local edits first. All subsequent commands start there.
+Clone [the Strata fork used in this series](https://github.com/dlaszlo/strata) into `~/strata`. You can run this command from any directory. Skip it if you already have the checkout.
 
 ```bash
-git clone https://github.com/dlaszlo/strata.git
-cd strata
+git clone https://github.com/dlaszlo/strata.git ~/strata
+```
+
+Start each new terminal session in the checkout. If you chose a different directory, change the `cd` command here and at the start of each chapter. The remaining commands use relative paths or derive them from `$PWD`, the current directory.
+
+```bash
+cd ~/strata
 git status -sb
 ls engine/CMakeLists.txt terminal/serve/server.py terminal/tools/vision/CMakeLists.txt
 ```

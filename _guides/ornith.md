@@ -19,9 +19,10 @@ You can leave both sets of weights in their original format. The only export you
 
 ## Choose the right executable
 
-Follow [Building Strata from source](/localllm/setup/strata/) first. Use Bash in the root of the Strata checkout. The Python environment and `uvx` from that guide are used below.
+Follow [Building Strata from source](/localllm/setup/strata/) first. Start in `~/strata`, the checkout used throughout this guide. The Python environment and `uvx` from that guide are used below.
 
 ```bash
+cd ~/strata
 ./build-cuda/flash_next/strata --geometry
 test -x build-cuda/vision/bin/strata-vision && echo 'Reader found'
 terminal/.venv/bin/python --version
@@ -132,4 +133,22 @@ This proves that the CPU reader turns an image into usable rows of numbers. To t
 
 ## What to keep
 
-For the server profile retain `ORNITH_MODEL`, `ORNITH_PREP/tokenizer/` and `VISION_FILE`. The engine takes the language file through `--native` and the switch `--vision`. The server's `vision` section identifies the `strata-vision` executable and the matching projector. Ornith's MTP weights are already in the language GGUF. There is no separate Qwen4-style trunk or MTP conversion here.
+After the download and tokenizer export, the [model directory](/localllm/setup/model-files/#where-the-files-go) contains two GGUF files and one generated directory.
+
+```text
+~/strata/models/ornith-1.5-35b-a3b/
+├── Ornith-1.5-35B-Q4_K_M.gguf
+├── mmproj-Ornith-1.5-35B-BF16.gguf
+└── tokenizer/
+    ├── chat_template.jinja
+    ├── merges.txt
+    ├── token_type.json
+    ├── tokenizer.json
+    └── vocab.json
+```
+
+- **Language engine** — `--native` points to `ORNITH_MODEL`, the large GGUF. It already includes the MTP weights.
+- **Server** — `$ORNITH_PREP/tokenizer/` contains the [text and chat formatting files](/localllm/setup/model-files/#the-tokenizer-files). You can recreate them from the language GGUF.
+- **Image reader** — `VISION_FILE` points to the smaller GGUF. Enable `--vision` for the engine and configure the server to use `strata-vision` with this projector.
+
+If you used existing GGUF files in another directory, only `tokenizer/` needs to appear here. Keep the original paths for both GGUF files in your configuration.

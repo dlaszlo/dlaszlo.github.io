@@ -19,9 +19,10 @@ The second GGUF shard also has a separate job. Keep it even after the conversion
 
 ## Follow the files
 
-This walkthrough uses **Qwen4-35B-A3B, UD-Q4_K_XL** from [Unsloth](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF). It covers the GGUF route through Strata. Start with [the build guide](/localllm/setup/strata/), then run the commands below in one Bash shell at the root of your Strata checkout.
+This walkthrough uses **Qwen4-35B-A3B, UD-Q4_K_XL** from [Unsloth](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF). It covers the GGUF route through Strata. Start with [the build guide](/localllm/setup/strata/), then run the commands below in one Bash shell from `~/strata`.
 
 ```bash
+cd ~/strata
 ./build-cuda/q4_lite/strata --geometry
 test -x build-cuda/vision/bin/strata-vision && echo 'Reader found'
 terminal/.venv/bin/python --version
@@ -338,7 +339,7 @@ Qwen4 can generate text without either drafter. Preparing both gives you a choic
 | Published weights | Q8_0 GGUF | BF16 Safetensors |
 | What does Strata load? | The `mtp-rt/` directory | A `.pack` file |
 
-This section verifies the source files and their contents. The conversion recipe at the end and the resulting generation speed still need a separate test. The [OceanZ model card](https://huggingface.co/OceanZ/Qwen4-35B-A3B-DFlash2) reports results for an FP8 target. Those figures don't tell you how fast the UD-Q4_K_XL build in this guide will be.
+The conversion below was checked against the OceanZ source files. Measuring acceptance and generation speed requires a separate run with the main model. The [OceanZ model card](https://huggingface.co/OceanZ/Qwen4-35B-A3B-DFlash2) reports results for an FP8 target. Those figures don't tell you how fast the UD-Q4_K_XL build in this guide will be.
 
 ### Download the weights and configuration
 
@@ -508,11 +509,54 @@ else
 fi
 ```
 
+The reference conversion produced **81 tensors in 405,419,008 bytes** (405.4 MB), down from 790.3 MB for the source weights. The two BF16 selector tables alone account for 254.3 MB. I compared both tables byte for byte with the original Safetensors file. This explains why quantizing the matrices to four bits still leaves about half of the original file size.
+
 Keep the input checksums with your build notes. The packer's `source` label can say `RadixArk` because it selects that label from the model dimensions and layer indices. The input hashes identify the exact OceanZ release used here.
 
 ## What to keep
 
-For a server profile record the paths while this shell is open. The variable names in the guide are conveniences for Bash. A new shell will need the paths again.
+This is the layout after following the download commands and preparing both optional drafters. If you reused existing inputs elsewhere, leave them there and record their paths. Bash variables last only for the current shell.
+
+```text
+~/strata/models/qwen4-35b-a3b/
+├── UD-Q4_K_XL/
+│   ├── Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
+│   └── Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf
+├── MTP/
+│   └── mtp-Qwen4-35B-A3B-Q8_0.gguf
+├── mmproj-F16.gguf
+├── trunk40.gguf
+├── pack/
+│   ├── index.txt
+│   ├── dense.bin
+│   ├── native_experts.txt
+│   ├── compat-bf16.json
+│   ├── conversions.json
+│   └── tokenizer/
+│       ├── chat_template.jinja
+│       ├── merges.txt
+│       ├── token_type.json
+│       ├── tokenizer.json
+│       └── vocab.json
+├── mtp-rt/
+│   ├── dense.bin
+│   ├── dense.txt
+│   ├── experts.bin
+│   └── experts.txt
+├── draft/
+│   ├── config.json
+│   └── model.safetensors
+└── dflash2.pack
+```
+
+### Reading the generated files
+
+- **`trunk40.gguf` and `pack/`** work together. `index.txt` describes the tensors. `dense.bin` holds the arrays prepared for the engine. `native_experts.txt` records where the expert weights remain in the trunk. Keep the [tokenizer files](/localllm/setup/model-files/#the-tokenizer-files) with this pack.
+- **`compat-bf16.json` and `conversions.json`** record the BF16 compatibility conversions and the full conversion report, respectively. They help explain which values changed.
+- **`mtp-rt/`** contains a second, different `dense.bin` for the prediction layer. Its `dense.txt` lists tensor types, shapes and byte offsets. `experts.bin` stores the prediction layer’s expert weights and `experts.txt` describes their layout.
+- **`dflash2.pack`** contains the other drafter, including its configuration and weights. Once packed, it can run without reading the two files in `draft/`.
+
+### Paths for the server profile
 
 | Consumer | Required path or setting |
 |---|---|
@@ -523,4 +567,4 @@ For a server profile record the paths while this shell is open. The variable nam
 | Text server | `pack/tokenizer/` |
 | Images | Enable `--vision` and configure the server with `strata-vision` and this model's `QWEN_VISION` |
 
-The first shard and source MTP file are useful for rebuilding. The second shard and the vision file are live dependencies.
+**Keep the second shard accessible.** The server still needs the PLE table after conversion. For image input, it also needs the projector. The first shard, the original MTP GGUF and the files in `draft/` are inputs for rebuilding the corresponding outputs.

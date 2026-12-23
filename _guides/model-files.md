@@ -116,6 +116,49 @@ During ordinary generation the model chooses one token, then uses it to predict 
 
 Drafting can save time when enough proposals are accepted. It also consumes memory and computation. Either model can generate text without speculative decoding. You can leave the optional DFlash2 download until you have a working baseline.
 
+## Where the files go
+
+The [build chapter](/localllm/setup/strata/#get-the-source) uses `~/strata` as the root of the checkout. The following tree shows the relevant directories after preparing both examples. Each model chapter creates its own directory, so you only need the one you plan to use.
+
+```text
+~/strata/
+├── engine/                 Engine source code
+├── build-cuda/             Programs built on this machine
+│   ├── q4_lite/            Qwen4 build
+│   ├── flash_next/         Ornith build
+│   └── vision/bin/         Shared image reader
+├── terminal/
+│   ├── .venv/              Python environment
+│   ├── tools/              Conversion and inspection tools
+│   └── serve/              Model server
+└── models/
+    ├── ornith-1.5-35b-a3b/
+    └── qwen4-35b-a3b/
+```
+
+A fresh clone contains the source and tools. Compiling creates the build directories. Downloading and preparing the weights populates `models/`, which Strata excludes from Git. Keep that in mind before replacing a checkout. Cloning the repository again will not recover your model files.
+
+To compare your own files with the [Ornith layout](/localllm/setup/ornith/#what-to-keep) or [Qwen4 layout](/localllm/setup/qwen4/#what-to-keep), run this after preparing a model. It lists files relative to the checkout and skips download caches.
+
+```bash
+cd ~/strata
+find models -name .cache -prune -o -type f -print | sort
+```
+
+If a source file already exists elsewhere, set the corresponding input variable to that file. Keep the converted outputs in the model directory. Some inputs are also used at run time, so record their actual locations for the server configuration.
+
+### The tokenizer files
+
+Both models use the same export format. Ornith puts the files in `tokenizer/`. Qwen4 puts them in `pack/tokenizer/`. Keep each export with the model that produced it, even when two vocabularies have the same size.
+
+| File | Purpose |
+|---|---|
+| `vocab.json` | Maps token strings to numeric IDs. |
+| `merges.txt` | Lists the order in which the tokenizer joins smaller pieces. |
+| `token_type.json` | Identifies the kind of each token, including control tokens. |
+| `tokenizer.json` | Records the splitting rules, special IDs and vocabulary size for Strata. |
+| `chat_template.jinja` | Formats messages and tool definitions the way this model expects. |
+
 ## Choose a download list
 
 | To prepare | Get these files | What happens next |

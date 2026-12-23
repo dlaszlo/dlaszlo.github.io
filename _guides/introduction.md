@@ -13,6 +13,8 @@ A local coding assistant runs a language model on hardware you control. A single
 
 This guide starts from a clean Ubuntu installation. It explains how to choose an inference runtime, build the engines and prepare models for text and image input. The longer-term goal is to support several coding agents on one desktop.
 
+Throughout this guide, `~/strata` is the project directory. In Bash, `~` expands to your home directory. We build the programs in `build-cuda/` and keep each model in a separate directory under `models/`. The [directory map](/localllm/setup/model-files/#where-the-files-go) shows how the pieces fit together.
+
 ## Local inference and privacy
 
 A **large language model** (LLM) processes a sequence of **tokens**, which can represent words, parts of words, punctuation or whitespace. Its **weights** are the numbers it learned during training. Using those weights to predict new tokens is called **inference**.
