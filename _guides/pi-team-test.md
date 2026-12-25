@@ -138,5 +138,3 @@ Look for an actual `scout` run followed by the coordinator’s answer. Expect `t
 - **Unknown agent.** Check the exact name in `/subagents` and the `name` field in its Markdown file. Restart Pi after installing the extension.
 - **Model unavailable.** Compare the role’s `model` and `thinking` fields with `pi --offline --list-models strata` and the levels offered by Pi for that model. The `strata/` prefix belongs in the role definition.
 - **Done with acceptance rejected.** The child finished, but a check on its work failed. A writer can be rejected for files already staged before the run. Inspect `git status --short` and `git diff --cached`. Preserve any pre-existing work. Review the actual diff and test results before deciding what to keep.
-
-For a comparison of the prompts behind these roles, see [Testing a coding agent on a bug that was already fixed]({% post_url 2026-12-25-testing-coding-agent-prompts %}).
