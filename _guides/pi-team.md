@@ -169,7 +169,7 @@ Create each file below from `~/.pi/agent`. Copy the entire block, including both
 
 The text below the header is the standing system prompt. The coordinator sends the current task separately. For example, the developer prompt explains how to verify a fix. The assignment names the failing function, the allowed files and the expected result.
 
-- `name` is the argument to `/run`. With `advertise: true` the coordinator also sees the description when choosing a role.
+- `name` identifies the role. With `advertise: true`, the coordinator sees its description and can select it for an assignment.
 - `model` uses `provider/id` from [models.json](/localllm/setup/pi-models/). `thinking` must be available for that model. If only Nano is installed, use `strata/mistral-5-nano` and `high` for the other roles.
 - `defaultContext: fresh` starts a separate conversation. `inheritProjectContext` includes repository instructions such as `AGENTS.md`. `inheritSkills: false` keeps the parent’s skill catalog out of the brief.
 - `tools` determines what the child can call. Only the developer gets file editing and a shell. `acceptanceRole` tells the extension how to assess the work. It does not grant permissions.
@@ -732,31 +732,9 @@ additional view or interaction would settle each open question.
 
 Start a new `pi` session at the root of a trusted repository. Open `/subagents` and check the six names and their models. If you resume a conversation created before installation, run `/reload` to make the new tool available. With the optional web search extension installed, the coordinator can still search the web. These children use only the tools listed above.
 
-**Ask the coordinator** in ordinary language. It can read a diff and put the relevant changes in a review brief.
+**Give the coordinator the task.** Describe the desired result, the constraints and how to verify the change. Nano can handle the request itself or choose specialists from their descriptions. You can leave the choice to Nano, ask for a separate review or name a specific role in the same message.
 
-```text
-Review my uncommitted changes with reviewer. Give it the diff and the
-original requirement. Summarize the findings and any open questions.
-Do not edit.
-```
-
-**Choose a child directly** with a single line in Pi. Substitute a real path from the project.
-
-```text
-/run planner Plan support for empty strings in src/parser.py. Keep the existing API. Include tests.
-```
-
-**Request a visual check** with a screenshot from your project.
-
-```text
-/run visual-reviewer Read screenshots/mobile.png. Check whether the navigation covers the first heading.
-```
-
-**Change models for one task.** The following command runs the scout with Muse. The next ordinary `/run scout` uses Nano again.
-
-```text
-/run scout[model=strata/muse-glimmer-1.5-30b-q4_k_m:high] Locate the application's entry point.
-```
+**Select a role manually.** The [optional `/run` command](/localllm/setup/pi-subagents/#optional-direct-launch) starts a child directly. To override its model for one assignment, use `/run <role>[model=<provider>/<model>:<effort>] <task>`. Later assignments use the role’s configured model.
 
 **Change the coordinator** with `/model` in Pi. Select Muse to use it in the main conversation. The role files still select their own models. To make the change permanent for new sessions, edit `defaultModel` in `settings.json`. Run `/reload` after editing agent files.
 

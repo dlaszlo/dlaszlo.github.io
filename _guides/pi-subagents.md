@@ -12,7 +12,7 @@ permalink: /localllm/setup/pi-subagents/
 
 A subagent is a separate Pi session with a task, a model and a set of tools. For example, a scout can read several source files and return a list of relevant functions. The parent conversation receives the result without having to include every file the scout read.
 
-There are two ways to start one. In an ordinary message, ask the coordinator to delegate. For direct control, type `/run` followed by the role and its task. Both use the same agent files.
+In normal use, describe the task in the main Pi conversation. The coordinator can do the work itself or choose a specialist, send it an assignment and use the result to decide what to do next. You can leave the choice of agent to the coordinator.
 
 One model can serve both sessions. If the child requests a different model, llama-swap loads it on demand. On the reference desktop both GPUs can be busy serving one model, so the examples run one child at a time. When the parent next needs its own model, the router switches back. [Checkpoint reuse](/localllm/setup/pi-checkpoints/) can reduce the time required to process the parent’s history again.
 
@@ -96,25 +96,13 @@ This file contains the extension’s own settings. Use the following object dire
 
 `eager` exposes the `subagent` tool from the start. Foreground execution lets the parent wait for the result. The concurrency settings limit children within a run and set the default for parallel tasks. They cannot serialize independent Pi sessions or prevent an explicit background launch.
 
-Automatic resumption, scheduled runs and automatic mission records are off. The remaining switches remove scripted workflows, mission commands, agent editing through the tool, remote machines, session uploads and shell gates. The direct `/run` command still works.
+Automatic resumption, scheduled runs and automatic mission records are off. The remaining switches remove scripted workflows, mission commands, agent editing through the tool, remote machines, session uploads and shell gates.
 
 ## Follow a run
 
-[Create the agent files](/localllm/setup/pi-team/) before trying the commands below. Start a new `pi` session in a trusted project. Use `/run` when you want to select a role directly.
+After you [configure the team](/localllm/setup/pi-team/), start `pi` in a trusted project and describe the task. When the coordinator delegates, Pi shows a `subagent` tool call with the selected role. Open `/subagents-fleet` to inspect the child’s model, progress and result.
 
-```text
-/run scout Find the test command in this project. Cite the file that defines it. Do not run it.
-```
-
-The task after the agent name is the child’s brief. Include the relevant paths and the question. A fresh child has no earlier conversation to resolve phrases such as “the file we just discussed”.
-
-With the [Strata display extension](/localllm/setup/pi-status/), the child’s work appears in the main chat. Each line starts with its role, including lines that wrap. Thinking appears in muted italics when the local model streams it. Replies and tool activity use separate colors. A developer running tests might produce the following lines.
-
-```text
-[developer] I’ll run the parser tests first.
-[developer] pytest · 12s
-[developer] tests/test_parser.py .....
-```
+With the [Strata display extension](/localllm/setup/pi-status/), the child’s work appears in the main chat. Each line starts with its role, including lines that wrap. Thinking appears in muted italics when the local model streams it. Replies and tool activity use separate colors.
 
 The footer shows the active role, model, effort and current operation. If the shell redirects output to a file, the timer can advance without any new lines appearing. The chat previews the last two lines of shell output. Expand it to see up to the last 2,000 characters per command.
 
@@ -132,6 +120,10 @@ The footer shows the active role, model, effort and current operation. If the sh
 | `/subagents-doctor` | Show diagnostics for the extension. |
 
 Child sessions can persist on disk even when the parent runs with `--no-session`. Treat the transcripts as project data.
+
+## Optional direct launch
+
+To test a role in isolation, enter `/run <role> <task>` in Pi. This bypasses the coordinator’s choice of agent. Include the relevant files and constraints in the task because the child starts with a fresh conversation.
 
 ## Send a message during a run
 
