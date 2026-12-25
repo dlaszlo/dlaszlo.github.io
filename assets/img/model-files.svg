@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+<title>Three model files containing grids of weights</title>
+<defs>
+<radialGradient id="night">
+<stop stop-color="#634527"/>
+<stop offset="1" stop-color="#081427"/>
+</radialGradient>
+<linearGradient id="metal" x2="0.9" y2="0.8">
+<stop stop-color="#efffff"/>
+<stop offset=".48" stop-color="#ffce70"/>
+<stop offset="1" stop-color="#634527"/>
+</linearGradient>
+<pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+<path d="M60 0H0V60" fill="none" stroke="#ffce70" opacity=".07"/>
+<circle r="2" fill="#ffce70" opacity=".25"/>
+</pattern>
+</defs>
+<path fill="url(#night)" d="M0 0h1200v630H0z"/>
+<path fill="url(#grid)" d="M0 0h1200v630H0z"/>
+<g fill="none" stroke="#ffce70" stroke-width="1.5" opacity=".23">
+<circle cx="600" cy="315" r="262" stroke-dasharray="3 11"/>
+<circle cx="600" cy="315" r="288" stroke-dasharray="110 34 3 12"/>
+<path d="M81 90h18m-9 -9v18"/>
+<path d="M1101 90h18m-9 -9v18"/>
+<path d="M81 540h18m-9 -9v18"/>
+<path d="M1101 540h18m-9 -9v18"/>
+</g>
+<defs>
+<path id="page" d="M-112-171H51L130-92V153Q130 171 112 171H-112Q-130 171-130 153V-153Q-130-171-112-171Z"/>
+<g id="back">
+<use href="#page" stroke="#ffda91" stroke-width="3" fill="#79502b"/>
+<path d="M51-171V-92H130" fill="#ffc572"/>
+<path d="M-94-112H12M-94-83H-37M-94-29H94M-94 4H94M-94 37H94M-94 70H94M-94 103H94" fill="none" stroke="#ffc266" stroke-width="10"/>
+</g>
+<g id="cells">
+<rect x="0" width="26" height="26" rx="3"/><rect x="32" width="26" height="26" rx="3"/><rect x="64" width="26" height="26" rx="3"/><rect x="96" width="26" height="26" rx="3"/><rect x="128" width="26" height="26" rx="3"/><rect x="160" width="26" height="26" rx="3"/>
+</g>
+</defs>
+<g fill="none" stroke="#ffc969" stroke-width="2" opacity=".6">
+<path d="M158 316H367M833 316H1042" stroke-dasharray="3 11"/>
+<path d="M198 304l12 12-12 12M1002 304l-12 12 12 12" stroke-width="5"/>
+</g>
+<use href="#back" transform="translate(427 315) rotate(-18)"/>
+<use href="#back" transform="translate(773 315) rotate(18)"/>
+<g transform="translate(600 312)">
+<use href="#page" fill="url(#metal)" stroke="#0f1c30" stroke-width="4"/>
+<path d="M50-171V-92H129" fill="#fff5c3" stroke="#996323" stroke-width="3"/>
+<path d="M51-91H127V-53Z" fill="#824920" opacity=".38"/>
+<path d="M-93-114H14M-93-84H-36" fill="none" stroke="#85501d" stroke-width="12"/>
+<g transform="translate(-93 -29)" fill="#442937">
+<use href="#cells"/><use href="#cells" y="32"/><use href="#cells" y="64"/><use href="#cells" y="96"/><use href="#cells" y="128"/>
+<path fill="#fffada" d="M32 0h26v26H32zM96 0h26v26H96zM64 32h26v26H64zM160 32h26v26H160zM0 64h26v26H0zM128 64h26v26H128zM64 96h26v26H64zM32 128h26v26H32zM96 128h26v26H96z"/>
+</g></g>
+</svg>

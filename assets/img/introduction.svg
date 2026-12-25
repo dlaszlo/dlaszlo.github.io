@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+<title>A terminal connected to a local neural network</title>
+<defs>
+<radialGradient id="night">
+<stop stop-color="#104870"/>
+<stop offset="1" stop-color="#081427"/>
+</radialGradient>
+<linearGradient id="metal" x2="0.9" y2="0.8">
+<stop stop-color="#efffff"/>
+<stop offset=".48" stop-color="#63e4ff"/>
+<stop offset="1" stop-color="#104870"/>
+</linearGradient>
+<pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+<path d="M60 0H0V60" fill="none" stroke="#63e4ff" opacity=".07"/>
+<circle r="2" fill="#63e4ff" opacity=".25"/>
+</pattern>
+</defs>
+<path fill="url(#night)" d="M0 0h1200v630H0z"/>
+<path fill="url(#grid)" d="M0 0h1200v630H0z"/>
+<g fill="none" stroke="#63e4ff" stroke-width="1.5" opacity=".23">
+<circle cx="600" cy="315" r="262" stroke-dasharray="3 11"/>
+<circle cx="600" cy="315" r="288" stroke-dasharray="110 34 3 12"/>
+<path d="M81 90h18m-9 -9v18"/>
+<path d="M1101 90h18m-9 -9v18"/>
+<path d="M81 540h18m-9 -9v18"/>
+<path d="M1101 540h18m-9 -9v18"/>
+</g>
+<defs>
+<linearGradient id="glass" x2="0.85" y2="1">
+<stop stop-color="#113758"/><stop offset="1" stop-color="#061429"/>
+</linearGradient>
+<g id="traces" fill="none" stroke="#55e1ff" stroke-width="3">
+<path d="M0 312H370M115 245H223L264 286H370M190 179H250L325 254H370M138 400H238L298 340H370M234 435H268L330 373H370"/>
+<g fill="#9ef7ff" stroke="#091f39"><circle cx="115" cy="245" r="7"/><circle cx="190" cy="179" r="7"/>
+<circle cx="138" cy="400" r="7"/><circle cx="234" cy="435" r="7"/><circle cx="179" cy="312" r="6"/></g>
+</g>
+</defs>
+<g opacity=".65"><use href="#traces"/><use href="#traces" transform="translate(1200 0) scale(-1 1)"/></g>
+<path d="M540 423L524 479L470 497H730L676 479L660 423Z" fill="url(#metal)" stroke="#071a33" stroke-width="3"/>
+<path d="M529 462H671L658 422H542Z" fill="#08779e"/>
+<rect x="462" y="494" width="276" height="10" rx="5" fill="#adeeff"/>
+<rect x="326" y="123" width="548" height="317" rx="22" fill="url(#metal)" stroke="#bcefff" stroke-width="3"/>
+<rect x="340" y="137" width="520" height="269" rx="13" fill="url(#glass)" stroke="#041833" stroke-width="3"/>
+<path d="M342 179H859" stroke="#317496" stroke-width="2"/>
+<g fill="#6ddfff"><circle cx="368" cy="158" r="6"/><circle cx="390" cy="158" r="6" opacity=".7"/><circle cx="412" cy="158" r="6" opacity=".4"/></g>
+<path d="M417 236L465 278L417 320M489 320H555" fill="none" stroke="#abfff3" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+<g fill="none" stroke="#43cbef" stroke-width="3">
+<path d="M614 239L698 209L790 244L698 291L790 342L698 371L614 339L698 291ZM614 239L698 371M614 339L698 209M698 371L790 244M698 209L790 342" opacity=".65"/>
+<path d="M614 339L698 291L790 244" stroke="#8affda" stroke-width="5"/>
+</g>
+<g fill="#9fdfff" stroke="#0f3451" stroke-width="3">
+<circle cx="614" cy="239" r="11"/><circle cx="698" cy="209" r="11"/><circle cx="698" cy="371" r="11"/><circle cx="790" cy="342" r="11"/>
+<g fill="#78ffdb"><circle cx="614" cy="339" r="13"/><circle cx="698" cy="291" r="15"/><circle cx="790" cy="244" r="13"/></g>
+</g>
+</svg>

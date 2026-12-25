@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+<title>A comet with three trails converging on a single bright nucleus</title>
+<defs>
+<radialGradient id="sky" cx=".62" cy=".58" r=".65"><stop stop-color="#104751"/><stop offset="1" stop-color="#071426"/></radialGradient>
+<radialGradient id="halo"><stop stop-color="#c1fff1" stop-opacity=".85"/><stop offset=".38" stop-color="#37f2d2" stop-opacity=".22"/><stop offset="1" stop-color="#37f2d2" stop-opacity="0"/></radialGradient>
+<linearGradient id="tail"><stop stop-color="#23d8c5" stop-opacity="0"/><stop offset="1" stop-color="#94ffe0"/></linearGradient>
+<pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#429999" opacity=".12"/><circle r="2" fill="#61dec3" opacity=".35"/></pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0h1200v630H0z"/><path fill="url(#grid)" d="M0 0h1200v630H0z"/>
+<path d="M81 90h18m-9 -9v18M1101 540h18m-9 -9v18" stroke="#62e6c6" stroke-width="1.5" opacity=".26"/>
+<g transform="translate(766 360) rotate(21)">
+<circle r="236" fill="none" stroke="#299a95" stroke-dasharray="110 35 4 25" opacity=".55"/>
+<circle r="193" fill="none" stroke="#59c8ba" stroke-dasharray="2 12" opacity=".6"/>
+<circle r="260" fill="url(#halo)"/>
+<path fill="url(#tail)" d="M-750-90L0-85 0-28ZM-720 14L0-20 0 26ZM-740 174L0 33 0 84Z"/>
+<path fill="none" stroke="#c3ffed" stroke-width="2" d="M-432-53L-75-45M-530 15L-75 7M-372 100L-40 65"/>
+<g stroke="#0c3645" stroke-width="2" stroke-linejoin="round"><path fill="#92fdd8" d="M-82-32L-25-91 46-68 94-11 60 60-10 89-79 51Z"/>
+<path fill="#38d7ad" d="M-82-32L-11 22 46-68-25-91Z"/><path fill="#159386" d="M-79 51L-11 22 60 60-10 89Z"/><path fill="#cbfff1" d="M-11 22L94-11 46-68Z"/><path fill="#53bda7" d="M-11 22L-82-32-79 51Z"/></g></g>
+</svg>
