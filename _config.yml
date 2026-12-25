@@ -2,7 +2,7 @@ theme: jekyll-theme-chirpy
 lang: en
 timezone: Europe/Budapest
 title: dlaszlo blog
-tagline: Software, hardware and the space between.
+tagline: Bits, bytes and beyond.
 description: Hands-on notes on software development, local language models and the hardware they run on.
 url: "https://dlaszlo.github.io"
 baseurl: ""
@@ -12,7 +12,6 @@ social:
   name: dlaszlo
   links:
     - https://github.com/dlaszlo
-avatar: /assets/img/mark.svg
 toc: true
 paginate: 10
 assets:

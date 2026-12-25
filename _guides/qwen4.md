@@ -2,24 +2,32 @@
 title: "Qwen4 with vision, one file at a time"
 description: "Turn two GGUF shards into a 40-layer model for Strata. See where the 41st layer goes, prepare MTP and check the image reader."
 date: 2026-12-22 17:00:00 +0100
-step: 5
+step: 6
 model: true
 short: Qwen4
 permalink: /localllm/setup/qwen4/
-image:
-  path: /assets/img/qwen4.svg
-  alt: "A matrix separating into groups of rows"
 ---
 
 {% include chapter.html %}
 
-Why would a converter remove a layer from a model you just downloaded? In Qwen4, the first 40 layers compute the main model’s predictions. Layer 41 helps predict further ahead. Strata loads those two parts separately.
+[Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) is a vision-capable mixture-of-experts model from Alibaba’s Qwen team. The team highlights multi-step tasks and frontend development, where an agent can use both source code and screenshots. The published model supports a context of up to 1,048,576 tokens.
 
-The second GGUF shard also has a separate job. Keep it even after the conversion succeeds. The engine reads it every time you run this model.
+The **35 billion parameters** in the name refer to the language model, with about **3 billion active per token**. Qwen lists another 20 billion for a lookup table of short token sequences and 2 billion for multi-token prediction. Those extra components explain why this installation keeps several files.
+
+Strata runs the first 40 layers as the main model and loads the prediction layer separately. The second GGUF shard contains the lookup table and stays in use after conversion.
+
+## Choose the files for your server
+
+Both profiles share the language weights, tokenizer and CPU image reader.
+
+| Server profile | Steps to complete |
+|---|---|
+| [One GPU with MTP](/localllm/setup/server/qwen4/#one-gpu) | Download the four Unsloth files, build the trunk, pack and MTP directory, and keep the F16 projector. |
+| [Two GPUs with DFlash2](/localllm/setup/server/qwen4/#two-gpus) | Complete the same steps, then [download and pack OceanZ DFlash2](#prepare-the-oceanz-dflash2-pack). |
 
 ## Follow the files
 
-This walkthrough uses **Qwen4-35B-A3B, UD-Q4_K_XL** from [Unsloth](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF). It covers the GGUF route through Strata. Start with [the build guide](/localllm/setup/strata/), then run the commands below in one Bash shell from `~/strata`.
+This walkthrough uses **Qwen4-35B-A3B, UD-Q4_K_XL** from [Unsloth](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF). It covers the GGUF route through Strata. Start with [the build guide](/localllm/setup/strata/) and keep the same Bash shell open.
 
 ```bash
 cd ~/strata
@@ -36,12 +44,13 @@ Look for `q4_lite`. This geometry expects the 40-layer main model, also called t
 | GGUF part 2, 11.52 GB | Keep the embedding table as supplied | The original second file |
 | Q8_0 MTP, 2.01 GB | Arrange the prediction weights for Strata | `mtp-rt/` when using MTP |
 | F16 mmproj, 0.90 GB | Use the matching vision weights directly | The projector GGUF and `strata-vision` |
+| OceanZ `model.safetensors` and `config.json`, 0.79 GB | Pack the separate DFlash2 model for the two-GPU profile | `dflash2.pack` and the draft vocabulary supplied by Strata |
 
 A **shard** is one part of a larger model distribution. Here the two shards contain different things. Part 2 holds `per_layer_token_embd.weight`, a large lookup table used to feed information about token sequences into the layers. Strata calls this PLE. `IQ4_NL` describes the way this table stores its numbers. If you see both `shard2` and `IQ4_NL` in [the file list](https://github.com/dlaszlo/strata/blob/main/terminal/strata_control/qwen4_family.py), compare their filenames and digests. They identify the same bytes in this build.
 
 ## Plan the disk space
 
-Allow about 70 GiB for a fresh download plus the working set. The three conversions alone need about 25 GiB of new space. Start in the root of your Strata checkout. Create one directory for this model and check free space on its filesystem.
+Allow 70 GiB for the four downloads and their converted files, including about 25 GiB for conversion outputs. Add 1.2 GiB for OceanZ DFlash2.
 
 ```bash
 QWEN_PREP="$PWD/models/qwen4-35b-a3b"
@@ -57,7 +66,7 @@ MTP_NAME=MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf
 
 ### Download the four files
 
-The Hugging Face command below selects the revision listed in Strata's Qwen4 file list. It keeps the repository's subdirectories. If you already have the files, set the four input variables in the next section to their actual locations and proceed to verification.
+The command selects the revision in Strata’s Qwen4 file list and preserves the subdirectories. If you already have `mmproj-BF16.gguf` from Strata’s installer, omit `mmproj-F16.gguf` from the download and set `QWEN_VISION` to the BF16 file in the next step.
 
 ```bash
 uvx --from huggingface-hub hf download unsloth/Qwen4-35B-A3B-GGUF \
@@ -66,7 +75,7 @@ uvx --from huggingface-hub hf download unsloth/Qwen4-35B-A3B-GGUF \
   --local-dir "${QWEN_PREP:?Set the download directory}"
 ```
 
-The example uses [Unsloth's F16 projector](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c/mmproj-F16.gguf) so you can follow the image test below with the same weights. Strata's installer normally downloads `mmproj-BF16.gguf`. Both formats use 16 bits per weight but allocate them differently between precision and exponent range. You only need one file.
+The reference image test uses [Unsloth's F16 projector](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c/mmproj-F16.gguf).
 
 ### Verify all four inputs
 
@@ -78,7 +87,7 @@ QWEN_VISION="$QWEN_PREP/mmproj-F16.gguf"
 stat -c '%s %n' "$QWEN_SRC" "$QWEN_PLE" "$QWEN_MTP_SRC" "$QWEN_VISION"
 ```
 
-Check all four digests before converting. The first shard has two known releases under one filename. If you already have the BF16 projector from this release, set `QWEN_VISION="$QWEN_PREP/mmproj-BF16.gguf"` before running the checks. The command selects its expected digest by filename.
+The check accepts both published revisions of the first shard and selects the projector digest by filename.
 
 ```bash
 (
@@ -114,12 +123,10 @@ The [splitter](https://github.com/dlaszlo/strata/blob/main/terminal/tools/qwen4_
 
 ```bash
 QWEN_TRUNK="${QWEN_PREP:?Set QWEN_PREP}/trunk40.gguf"
-if test -e "$QWEN_TRUNK"; then
-  echo 'Inspect the existing trunk before replacing it.'
-else
+test -e "$QWEN_TRUNK" ||
   terminal/.venv/bin/python terminal/tools/qwen4_split_gguf.py \
     --gguf "${QWEN_SRC:?Set QWEN_SRC}" --out "$QWEN_TRUNK"
-fi
+
 stat -c '%s %n' "$QWEN_TRUNK"
 ```
 
@@ -130,6 +137,8 @@ The reference output was 24,125,226,112 bytes. The last line read `1021 tensors,
 - The printed `320 splits` counts possible outputs in the rule table. Four rules per layer, two outputs per rule, 40 layers. Twenty rules had no matching input in this particular file.
 
 The splitter adjusts the layer count and trims the per-layer metadata. It leaves out the PLE table. Keep the original second shard for [the engine's PLE loader](https://github.com/dlaszlo/strata/blob/main/engine/src/kernels/ngram.cpp).
+
+The second shard contains a single IQ4_NL tensor, `per_layer_token_embd.weight`.
 
 ## Make the runtime pack
 
@@ -149,7 +158,7 @@ du -sh "$QWEN_PACK"
 
 `mkdir` without `-p` stops the conversion if the destination already exists. The final edit makes the recorded source relative to the pack, so the model directory can move as a unit. Check for `../trunk40.gguf`.
 
-The pack took about 782 MiB. Its log describes two different kinds of work.
+The pack took about 782 MiB.
 
 | Reported result | How to read it |
 |---|---|
@@ -163,7 +172,7 @@ This is where numerical values can change. `--compat-bf16` prepares selected wei
 
 ## Prepare the prediction block
 
-Multi-token prediction (MTP) proposes additional tokens. The main model checks the proposals. The separate Q8_0 file supplies that prediction layer. You can run the main model with drafting disabled while you check the rest of the setup.
+The separate Q8_0 file supplies the multi-token prediction (MTP) layer omitted from the trunk. It proposes tokens for the main model to verify.
 
 The [MTP converter](https://github.com/dlaszlo/strata/blob/main/terminal/tools/mtp_qwen4_rt.py) splits the input projection into pieces for the incoming token and the main model's internal state. It groups each expert's gate, up and down matrices together. `--experts q8_0` preserves the expert weights in this source format. `--strip-unused-embd` omits the token embedding and output weights that the engine borrows from the main model.
 
@@ -191,7 +200,9 @@ SHA256
 
 ## See what the image reader sends to Qwen4
 
-What does a 128 × 128 icon look like to a language model? You can inspect the numbers before starting Qwen4. The [Strata image reader](https://github.com/dlaszlo/strata/blob/main/terminal/tools/vision/strata_vision.cpp) can write them to a file.
+For the two-GPU profile, [prepare DFlash2](#prepare-the-oceanz-dflash2-pack) next. For one GPU, go to [What to keep](#what-to-keep). The following example is for inspecting the image vectors directly.
+
+The [Strata image reader](https://github.com/dlaszlo/strata/blob/main/terminal/tools/vision/strata_vision.cpp) can write the projected image vectors to a file for inspection.
 
 The `mmproj` file contains both the **vision encoder**, which extracts features from patches of pixels, and the **projector**, which turns those features into vectors the language model can use. Neither the trunk splitter nor the MTP converter touches these weights.
 
@@ -217,7 +228,7 @@ READY 2048 own
 
 Why are there two widths? The 27-layer encoder works with an internal width of **1,152**. The projector produces **2,048** values at each image position. That's the width Qwen4 expects. `qwen3vl_merger` identifies the vision architecture, and `own` means Strata is using its own implementation.
 
-**Leave the program running.** Once you see `READY`, the reader is waiting for a command. You can send it the same kind of request the server sends.
+**Leave the reader running** at the `READY` prompt.
 
 ### Encode the icon
 
@@ -316,21 +327,21 @@ Each row is an **embedding**. The 2,048 values together describe visual features
 
 `All finite: True` means none of the 32,768 values was `NaN` or infinity. The final checks also catch a bad format marker, inconsistent dimensions and an all-zero matrix. Compare the shape and those checks first. The exact values and their range can vary with the weights and numerical implementation.
 
-At this point the reader has encoded the image. Qwen4 has yet to answer a question about it. Once the server is running, try two images with different labels that appear only in the pixels. Ask for the labels in order, then swap the images. The answer should change with their order.
-
-When you have finished inspecting the test file, remove it. The next image will produce its own embeddings.
+Remove the test file when you finish inspecting it.
 
 ```bash
 rm -- build-cuda/qwen4-icon-test.sve
 ```
 
-## Optional experiment with DFlash2
+<span id="optional-experiment-with-dflash2"></span>
+
+## Prepare the OceanZ DFlash2 pack
+
+The [two-GPU server profile](/localllm/setup/server/qwen4/#two-gpus) uses this pack. For the single-GPU MTP profile, skip to [What to keep](#what-to-keep). If you are adding DFlash2 to an existing MTP installation, start here. You can reuse the trunk, pack, tokenizer and image projector.
 
 ### Why prepare another drafter if you already have MTP?
 
 Suppose a model is completing a familiar line of code. It may be easy to predict several tokens ahead. In **speculative decoding**, a small model proposes a continuation and the main model checks several positions in one pass. If enough proposals survive verification, the time saved can outweigh the cost of drafting. When the main model rejects a proposal, the rest of that proposed continuation is discarded.
-
-Qwen4 can generate text without either drafter. Preparing both gives you a choice when configuring the engine.
 
 | | MTP in this guide | OceanZ DFlash2 |
 |---|---|---|
@@ -339,21 +350,23 @@ Qwen4 can generate text without either drafter. Preparing both gives you a choic
 | Published weights | Q8_0 GGUF | BF16 Safetensors |
 | What does Strata load? | The `mtp-rt/` directory | A `.pack` file |
 
-The conversion below was checked against the OceanZ source files. Measuring acceptance and generation speed requires a separate run with the main model. The [OceanZ model card](https://huggingface.co/OceanZ/Qwen4-35B-A3B-DFlash2) reports results for an FP8 target. Those figures don't tell you how fast the UD-Q4_K_XL build in this guide will be.
+The [OceanZ model card](https://huggingface.co/OceanZ/Qwen4-35B-A3B-DFlash2) reports results for an FP8 target. Those figures don't tell you how fast the UD-Q4_K_XL build in this guide will be.
 
 ### Download the weights and configuration
 
 Run the following from the Strata checkout. `config.json` describes how the drafter works. `model.safetensors` contains the learned weights. Use the two files from the same revision.
 
 ```bash
+cd ~/strata
 QWEN_PREP="$PWD/models/qwen4-35b-a3b"
 QWEN_DRAFT_SRC="$QWEN_PREP/draft"
+mkdir -p -- "$QWEN_DRAFT_SRC"
 uvx --from huggingface-hub hf download OceanZ/Qwen4-35B-A3B-DFlash2 \
   model.safetensors config.json --revision bea668255ea067f610a8a9325f9b6b2b7e9e2f24 \
   --local-dir "$QWEN_DRAFT_SRC"
 ```
 
-If you already have both files, set `QWEN_DRAFT_SRC` to their directory and run just the checks. Both lines should end in `OK`.
+Verify both draft inputs. Both lines should end in `OK`.
 
 ```bash
 (
@@ -368,7 +381,6 @@ SHA256
 ### Read the configuration
 
 ```bash
-ls -lh "$QWEN_DRAFT_SRC"
 cat "$QWEN_DRAFT_SRC/config.json"
 ```
 
@@ -414,65 +426,9 @@ An eight-position block can look like this before drafting. Each mask marks a po
 
 That leaves seven proposal positions. Strata can use a shorter window, and the main model may accept only part of a draft. Eight positions do not imply an eightfold speedup.
 
-### Inspect a Safetensors file without loading the weights
+### Inside the draft weights
 
-The configuration says what to expect. The [Safetensors format](https://github.com/huggingface/safetensors#format) lets you check what the file actually contains. It starts with a length, followed by a JSON header and the binary tensor data.
-
-```text
-First 8 bytes     Length of the JSON header in bytes
-Next N bytes      Names, data types, dimensions and byte offsets
-Remaining bytes   Tensor values
-```
-
-Run the whole block from the Strata root. The `-` tells Python to read the program from standard input. The filename that follows it is available as `sys.argv[1]`. This inspection needs only the Python standard library.
-
-```bash
-terminal/.venv/bin/python - "$QWEN_DRAFT_SRC/model.safetensors" <<'PY'
-import json
-import struct
-import sys
-import math
-from collections import Counter
-
-with open(sys.argv[1], "rb") as f:
-    size = struct.unpack("<Q", f.read(8))[0]
-    header = json.loads(f.read(size))
-
-header.pop("__metadata__", None)
-
-print("Header size:", size, "bytes")
-print("Tensors:", len(header))
-print("Data types:", Counter(t["dtype"] for t in header.values()))
-print("Parameters:", f"{sum(math.prod(t['shape']) for t in header.values()):,}")
-
-print()
-for name, tensor in header.items():
-    print(name, tensor["dtype"], tensor["shape"])
-PY
-```
-
-`<Q` reads an unsigned 64-bit integer in little-endian order. The second read takes exactly that many bytes. The file closes before the calculations begin. Removing the optional `__metadata__` entry keeps it out of the tensor count. Multiplying the dimensions of each tensor gives its number of values.
-
-For this release, the four summary lines are followed by 81 tensor descriptions.
-
-```text
-Header size: 8752 bytes
-Tensors: 81
-Data types: Counter({'BF16': 81})
-Parameters: 395,158,784
-```
-
-You can now predict the file size. Each BF16 value takes two bytes. Add the eight-byte length and the JSON header.
-
-```text
-395,158,784 × 2 + 8 + 8,752 = 790,326,328 bytes
-```
-
-```bash
-stat -c '%s bytes' "$QWEN_DRAFT_SRC/model.safetensors"
-```
-
-The inspection read only 8,760 bytes to describe roughly 395 million parameters. Look for these three lines in the longer output.
+The [Safetensors header](https://github.com/huggingface/safetensors#format) lists 81 BF16 tensors. Three of them explain how the drafter uses the main model’s hidden states and vocabulary.
 
 ```text
 fc.weight BF16 [2048, 10240]
@@ -494,28 +450,61 @@ The `--q4_0` option treats three groups differently.
 | 32 normalization tensors and convolution base kernels | F32 | The packer expands these small arrays to the format used in the calculations. |
 | 2 selector tables | BF16 | Keeping the original rows preserves the values used to select token candidates. |
 
-For a first conversion, keep the selector tables in BF16. The optional `--q4_0-selector` switch can save about 174 MiB more by quantizing those tables too. The packer warns that this can reduce the fraction of proposals the main model accepts.
+The optional `--q4_0-selector` switch can save about 174 MiB more by quantizing those tables too. The packer warns that this can reduce the fraction of proposals the main model accepts.
 
-Write the new pack beside the other prepared Qwen4 files. This command leaves the source files intact and skips an existing output.
+Write the pack beside the other Qwen4 files. The command skips an existing output.
 
 ```bash
 QWEN_DRAFT_PACK="${QWEN_PREP:?Set QWEN_PREP}/dflash2.pack"
-if test -e "$QWEN_DRAFT_PACK"; then
-  echo 'Inspect the existing DFlash2 pack before replacing it.'
-else
+test -e "$QWEN_DRAFT_PACK" ||
   terminal/.venv/bin/python terminal/tools/dflash2_pack.py \
     "$QWEN_DRAFT_SRC/model.safetensors" "$QWEN_DRAFT_SRC/config.json" \
     "$QWEN_DRAFT_PACK" --q4_0
-fi
 ```
 
 The reference conversion produced **81 tensors in 405,419,008 bytes** (405.4 MB), down from 790.3 MB for the source weights. The two BF16 selector tables alone account for 254.3 MB. I compared both tables byte for byte with the original Safetensors file. This explains why quantizing the matrices to four bits still leaves about half of the original file size.
 
 Keep the input checksums with your build notes. The packer's `source` label can say `RadixArk` because it selects that label from the model dimensions and layer indices. The input hashes identify the exact OceanZ release used here.
 
+### Check the DFlash2 files
+
+Strata supplies the draft vocabulary files in [`terminal/data/`](https://github.com/dlaszlo/strata/tree/main/terminal/data). They limit the set of tokens the drafter considers.
+
+The two-GPU profile lets Strata choose the vocabulary at startup. The default is `draft_vocab.bin`. A Hungarian locale, for example, can select `draft_vocab_latin.bin`.
+
+Check the Q4_0 pack’s signature, tensor count and size, then validate the vocabulary IDs.
+
+```bash
+cd ~/strata
+PYTHONPATH=terminal terminal/.venv/bin/python -B - <<'PY'
+from pathlib import Path
+import struct
+from strata_control import drafting
+
+pack = Path("models/qwen4-35b-a3b/dflash2.pack")
+with pack.open("rb") as f:
+    magic, version, length = struct.unpack("<4sII", f.read(12))
+    if magic != b"DF2P" or version != 1 or length > 1024 * 1024:
+        raise SystemExit("Unexpected DFlash2 pack header")
+    lines = f.read(length).decode("ascii").splitlines()
+tensors = [line.split() for line in lines if line.startswith("t ")]
+if len(tensors) != 81 or pack.stat().st_size != 405419008:
+    raise SystemExit("Check the OceanZ revision and the --q4_0 conversion")
+default = drafting.shipped_vocab()
+selected, reason = drafting.auto_vocab({}, [], default, drafting.FORM_FILE, pack=pack)
+for vocab in {default, selected}:
+    if not drafting.vocab_ids_fit(vocab, 248320):
+        raise SystemExit(f"Missing or invalid draft vocabulary: {vocab}")
+print("DFlash2 pack OK, 81 tensors")
+print(reason)
+PY
+```
+
+The last line identifies the vocabulary selected for the current locale. The [server test](/localllm/setup/server/qwen4/#start-the-server) verifies that Strata selects DFlash2.
+
 ## What to keep
 
-This is the layout after following the download commands and preparing both optional drafters. If you reused existing inputs elsewhere, leave them there and record their paths. Bash variables last only for the current shell.
+The layout below includes both drafters. The single-GPU profile needs neither `draft/` nor `dflash2.pack`.
 
 ```text
 ~/strata/models/qwen4-35b-a3b/
@@ -560,11 +549,46 @@ This is the layout after following the download commands and preparing both opti
 
 | Consumer | Required path or setting |
 |---|---|
-| Main engine | `q4_lite/strata` with `--native` pointing to `trunk40.gguf` and the runtime pack available |
-| Embedding table | `--ple-gguf` pointing to the original second shard |
-| MTP | `--mtp` pointing to `mtp-rt/` |
-| DFlash2 (optional) | `--draft-model` pointing to `dflash2.pack` when using `--draft dflash2` |
+| Main engine | `build-cuda/q4_lite/strata` with `--pack` pointing to `pack/`. Both `--native` and `--native-dense-gguf` use `trunk40.gguf`. |
+| Embedding table | `--ple-gguf` pointing to the second shard in `UD-Q4_K_XL/` |
+| Expert cache | For `--expert-profile`, the checkout supplies `terminal/data/qwen4_strp_ranks.bin`. |
+| MTP | `--mtp` pointing to `mtp-rt/` with `--spec 4 --spec-min-p 0.5` |
+| DFlash2 (two-GPU example) | `dflash2.pack` for the Qwen4 drafter with the `block-input` tap. The [server’s drafting code](https://github.com/dlaszlo/strata/blob/main/terminal/strata_control/drafting.py) supplies the remaining engine options. |
 | Text server | `pack/tokenizer/` |
 | Images | Enable `--vision` and configure the server with `strata-vision` and this model's `QWEN_VISION` |
 
-**Keep the second shard accessible.** The server still needs the PLE table after conversion. For image input, it also needs the projector. The first shard, the original MTP GGUF and the files in `draft/` are inputs for rebuilding the corresponding outputs.
+Keep the first shard, the original MTP GGUF and the files in `draft/` if you want to rebuild the conversion outputs.
+
+### Final file check
+
+This check covers the files shared by both profiles. If you chose BF16, replace `mmproj-F16.gguf` below with `mmproj-BF16.gguf`.
+
+```bash
+(
+  set -eu
+  cd ~/strata
+  test -x build-cuda/q4_lite/strata ||
+    { echo 'Missing executable: build-cuda/q4_lite/strata' >&2; exit 1; }
+  test -x build-cuda/vision/bin/strata-vision ||
+    { echo 'Missing executable: build-cuda/vision/bin/strata-vision' >&2; exit 1; }
+  test -s terminal/data/qwen4_strp_ranks.bin ||
+    { echo "Missing expert profile in terminal/data" >&2; exit 1; }
+  cd models/qwen4-35b-a3b
+  for file in \
+    trunk40.gguf \
+    UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf \
+    pack/{index.txt,dense.bin,native_experts.txt,compat-bf16.json,conversions.json} \
+    pack/tokenizer/{chat_template.jinja,merges.txt,token_type.json,tokenizer.json,vocab.json} \
+    mtp-rt/{dense.bin,dense.txt,experts.bin,experts.txt} \
+    mmproj-F16.gguf; do
+    if [ ! -s "$file" ]; then
+      printf 'Missing or empty: %s/%s\n' "$PWD" "$file" >&2
+      exit 1
+    fi
+  done
+  echo 'Model files OK'
+)
+```
+
+- **One GPU** — [Create `run.json` with MTP](/localllm/setup/server/qwen4/#one-gpu).
+- **Two GPUs** — [Create `run-dual.json` with DFlash2](/localllm/setup/server/qwen4/#two-gpus).

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+<title>A lightning bolt crossing three layers of an Engram lookup table</title>
+<defs>
+<radialGradient id="night"><stop stop-color="#15585b"/><stop offset="1" stop-color="#081427"/></radialGradient>
+<linearGradient id="edge"><stop stop-color="#199b98"/><stop offset=".5" stop-color="#56e9c2"/><stop offset="1" stop-color="#117774"/></linearGradient>
+<linearGradient id="surface" x2=".8" y2="1"><stop stop-color="#218c87"/><stop offset="1" stop-color="#0b3346"/></linearGradient>
+<linearGradient id="bolt" x2=".2" y2="1"><stop stop-color="#fffdd5"/><stop offset=".6" stop-color="#ffdc75"/><stop offset="1" stop-color="#ff9456"/></linearGradient>
+<pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+<path d="M60 0H0V60" fill="none" stroke="#62e6c6" opacity=".07"/>
+<circle r="2" fill="#62e6c6" opacity=".25"/></pattern>
+<pattern id="cells" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="26" height="26" x="2" y="2" rx="3" fill="#42dec1" opacity=".35"/></pattern>
+<g id="layer" stroke="#081427" stroke-width="2" stroke-linejoin="round">
+<path d="M-240 0v18L0 138l240-120V0Z" fill="url(#edge)"/>
+<path d="M0 120v18L240 18V0Z" fill="#0c626a"/>
+<path d="M-240 0 0-120 240 0 0 120Z" fill="url(#surface)" stroke="#77e6ce"/>
+<g transform="matrix(1 .5 -1 .5 0 -105)" stroke="none"><rect width="210" height="210" fill="url(#cells)"/><rect x="2" y="62" width="206" height="26" rx="4" fill="#9effdf"/></g>
+</g>
+<g id="trace" fill="none" stroke="#46d7bf" stroke-width="2"><path d="M360 0H235l-65-65H95M360 100H138M360 200H235l-65 65h-54"/><g fill="#72ffe6"><circle cx="95" cy="-65" r="5"/><circle cx="138" cy="100" r="5"/><circle cx="116" cy="265" r="5"/></g></g>
+</defs>
+<path fill="url(#night)" d="M0 0h1200v630H0z"/><path fill="url(#grid)" d="M0 0h1200v630H0z"/>
+<g fill="none" stroke="#62e6c6" stroke-width="1.5" opacity=".26">
+<circle cx="600" cy="315" r="267" stroke-dasharray="3 11"/><circle cx="600" cy="315" r="288" stroke-dasharray="110 34 3 12"/>
+<path d="M81 90h18m-9 -9v18M1101 540h18m-9 -9v18"/></g>
+<g opacity=".6"><use href="#trace" transform="translate(0 215)"/><use href="#trace" transform="translate(1200 215) scale(-1 1)"/></g>
+<use href="#layer" x="600" y="415"/><use href="#layer" x="600" y="315"/><use href="#layer" x="600" y="215"/>
+<g stroke="#081427" stroke-width="5" stroke-linejoin="round">
+<path d="M696 58 472 337l106 6-84 230 246-316-122 17Z" fill="#0a3446" opacity=".8" transform="translate(10 9)"/>
+<path d="M696 58 472 337l106 6-84 230 246-316-122 17Z" fill="url(#bolt)"/>
+</g>
+<path d="M685 76 480 334l106 6 22-38-81 9Z" fill="#fffddd"/>
+<path d="M505 553 730 263l-76 58Z" fill="#f69747"/>
+</svg>

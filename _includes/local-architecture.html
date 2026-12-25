@@ -1,0 +1,30 @@
+<figure class="local-architecture" aria-label="Local inference on one desktop">
+  <fieldset>
+    <legend>Connection</legend>
+    <input type="radio" name="route" id="route-direct">
+    <label for="route-direct">Direct</label>
+    <input type="radio" name="route" id="route-swap" checked>
+    <label for="route-swap">Via llama-swap</label>
+    <div class="arch-map">
+      <div class="arch-row">
+        <div class="arch-node"><b>Pi</b>Agent harness</div>
+        <div class="arch-resource"><b>Project tools</b>Files, shell, tests</div>
+      </div>
+      <div class="arch-flow"><span>Chat request</span><span>Reply or tool call</span></div>
+      <div class="arch-row routed">
+        <div class="arch-node"><b>llama-swap</b>Model router</div>
+        <div class="arch-resource"><b>Server profiles</b>Model IDs, start commands</div>
+      </div>
+      <div class="arch-flow routed"><span>Forward request</span><span>Stream response</span></div>
+      <div class="arch-row">
+        <div class="arch-node"><b>Strata server</b>Python · HTTP API</div>
+        <div class="arch-resource"><b>Model configuration</b>Template, tokenizer, vision</div>
+      </div>
+      <div class="arch-flow"><span>Prompt tokens</span><span>Output tokens</span></div>
+      <div class="arch-row">
+        <div class="arch-node"><b>Inference engine</b>Native · CPU + CUDA</div>
+        <div class="arch-resource"><b>Model weights</b>SSD → RAM and GPU memory</div>
+      </div>
+    </div>
+  </fieldset>
+</figure>

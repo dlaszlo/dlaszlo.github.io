@@ -1,28 +1,46 @@
 ---
 title: "Building Strata from source with CUDA"
-description: "Which binary runs which model? Build two Strata geometries and a CPU image reader side by side on Ubuntu 26.04."
+description: "Choose between the official release and the fork, then build the engines and CPU image reader on Ubuntu 26.04."
 date: 2026-12-22 15:00:00 +0100
-step: 2
+step: 3
 short: Building Strata
 permalink: /localllm/setup/strata/
-image:
-  path: /assets/img/strata.svg
-  alt: "Three build targets branching from one source tree"
 ---
 
 {% include chapter.html %}
 
-A single Strata checkout can produce two executables with exactly the same name. The difference is inside them. Qwen4 and Ornith use different model dimensions, so building one over the other would leave you with the wrong executable for one of the models.
+Several model families share [executables](#what-gets-built), so the build targets depend on which models you plan to use. You can compile them before downloading the weights.
 
-This guide builds both side by side, plus a shared CPU image reader. By the end you can check each program before downloading any weights. You can also build just the programs for one model.
+## Why I use a Strata fork
 
-**Choose your path.** For Qwen4, follow the first build and skip the second geometry. For Ornith alone, complete the toolchain and GPU architecture steps, then jump to [the second geometry](#build-the-second-geometry-for-ornith). Both paths finish with the image reader and Python tools.
+[Official Strata](https://github.com/Niko1221/Strata) supports Pi for chat and tool calls through its OpenAI-compatible API. For a model supported by the official release, its standard installation and [Pi’s custom provider settings](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md) are sufficient for this use. The client can connect directly to Strata or through llama-swap.
+
+I maintain [a fork](https://github.com/dlaszlo/strata) to tune how the engines use a 16 GB GPU, an 8 GB GPU and system RAM, and to save work when an agent returns to a model. I also wanted to try Comet 60B, so I added a [dedicated Comet engine](https://github.com/dlaszlo/strata/tree/main/engine/src/comet). Use the fork for the `strata-comet` build and the managed checkpoint examples below.
+
+### What changed on this desktop?
+
+These measurements compare optional settings on the [reference desktop](/localllm/introduction/#hardware-used-for-this-guide). Each row compares two configurations on the same input and engine build. Follow a model link for its settings and trade-offs. The figures come from development builds and do not compare the fork against official Strata.
+
+| Model | Change tested | Result |
+|---|---|---|
+| [Qwen4](/localllm/setup/server/qwen4/#performance-tuning) | Size transfer buffers for weights streamed to the GPU. 130,935 input tokens. | 19.52 → 18.44 s |
+| [Inkling 2 Mini](/localllm/setup/server/inkling/#performance-tuning) | Combine attention operations during prompt processing. 248,969 input tokens. | 306 → 175 s |
+| [Tess 4.5](/localllm/setup/server/tess/#performance-tuning) | Same option in the shared Inkling engine. 248,969 input tokens. | 350 → 243 s |
+| [Hy4-Flash](/localllm/setup/server/hy4/#performance-tuning) | Process eight prompt chunks at a time through each layer. 130,933 input tokens. | 219 → 131 s |
+| [Inkling 2 Mini](/localllm/setup/server/inkling/#performance-tuning) | Keep DFlash2 active when its cache fits on the GPU. SQL task with a reused prompt. | 59.1 → 91.1 tokens/s |
+| [Comet 60B](/localllm/setup/server/comet/#performance-tuning) | Batch expert work, replay draft state and adjust both GPU cache budgets. 2,048 output tokens. | 38.1 → 39.8 tokens/s |
+
+**Seconds** measure time to the first token with the model already loaded. **Tokens/s** measure subsequent generation. On the long Inkling and Tess tests, faster prompt processing barely changed generation speed. Both models produced different answers, and I haven’t evaluated their relative quality. Comet showed no clear gain on a shorter test.
+
+### What survives a model switch?
+
+When a model returns to memory, processing a long conversation again can take longer than loading the weights. The fork adds managed checkpoints for all eight models in this guide. The [checkpoint chapter](/localllm/setup/checkpoints/) compares the available options and shows how much prefill time Nano saved in one test.
 
 ## What gets built?
 
-When a chat client sends a request, a Python server turns text into token IDs and passes them to a native process. The process opens the weights and runs the model. For pictures, a separate reader turns pixels into vectors that the language model can use.
+Qwen4 and Ornith use different model dimensions, but both builds produce an executable named `strata`. Separate build directories let them coexist. The [first build](#configure-the-first-build) includes the standalone engines listed under `q4_lite/`. The [second build](#build-the-second-geometry-for-ornith) covers Ornith and Hy4. Only Ornith and Qwen4 need the [separate CPU image reader](#build-the-image-reader-once). Finish with the [Python tools](#python-tools-for-the-next-steps) for any model.
 
-There are three jobs here. CMake writes a build plan. Ninja follows it, invoking the C++ and CUDA compilers and linking the results. Later, the model preparation tools arrange the downloaded data for those programs. Changing a model file usually leaves the executable alone.
+CMake generates the build plan. Ninja runs the C++ and CUDA compilers and links the resulting objects into executables.
 
 | If you want to run | Build these targets | Use this output under `build-cuda/` |
 |---|---|---|
@@ -45,20 +63,19 @@ These examples target **Ubuntu 26.04 on x86-64**, Bash, GCC 13 and CUDA Toolkit 
 ```bash
 lsb_release -ds
 dpkg --print-architecture
-apt-cache policy cuda-toolkit-13-3
 nvidia-smi --query-gpu=name,compute_cap,memory.total --format=csv
 ```
 
-The first two lines should identify your Ubuntu release and package architecture. If `lsb_release` is missing, install `lsb-release` with APT. The Ubuntu package source below is for **26.04 on amd64**. For a different release, use the matching instructions in the [NVIDIA Linux installation guide](https://docs.nvidia.com/cuda/cuda-installation-guide-linux/). If the driver cannot see a card, fix that before compiling.
+If `lsb_release` is missing, install `lsb-release` with APT. The Ubuntu package source below is for **26.04 on amd64**. For a different release, use the matching instructions in the [NVIDIA Linux installation guide](https://docs.nvidia.com/cuda/cuda-installation-guide-linux/). If the driver cannot see a card, fix that before compiling.
 
 ```bash
 sudo apt update
-sudo apt install git ca-certificates curl build-essential cmake ninja-build \
+sudo apt install git ca-certificates curl jq openssl build-essential cmake ninja-build \
   gcc-13 g++-13 binutils pkg-config libzstd-dev python3 python3-venv pipx
-type -a cmake ninja gcc-13 g++-13 nvcc
+type -a cmake ninja gcc-13 g++-13
 ```
 
-The package `ninja-build` installs the command `ninja`. The last line can report a missing `nvcc` if you haven't installed a CUDA toolkit yet.
+The `ninja-build` package provides `ninja`. Later chapters use `curl` to send requests, `jq` to read JSON and `openssl` to generate a LAN key.
 
 ### Get the source
 
@@ -78,9 +95,13 @@ ls engine/CMakeLists.txt terminal/serve/server.py terminal/tools/vision/CMakeLis
 
 ### Select the CUDA compiler deliberately
 
-`nvidia-smi` describes the driver. `nvcc --version` tells you which toolkit compiler the shell will start. If more than one toolkit is installed, an older compiler can still come first in `PATH`. Check the compiler again after selecting the toolkit.
+`nvidia-smi` describes the driver. `nvcc --version` identifies the compiler selected by your shell. If you have several toolkits, the first `nvcc` in `PATH` may belong to an older version.
 
-If 13.3 is already installed, skip to **Select the installed toolkit**. If `apt-cache policy cuda-toolkit-13-3` already shows a candidate, skip the keyring step. Otherwise, on the Ubuntu release above, download the keyring into the build directory.
+```bash
+apt-cache policy cuda-toolkit-13-3
+```
+
+If APT lists 13.3 as installed, go to [Select the installed toolkit](#select-the-installed-toolkit). If it lists a candidate, go to [Install the toolkit](#install-the-toolkit). Otherwise, add NVIDIA’s Ubuntu 26.04 repository.
 
 ```bash
 mkdir -p build-cuda
@@ -90,28 +111,30 @@ echo 'f7f474b5f6a4adf987aa587920df00e713285958ef6a913dda1945a544a3099e  build-cu
 dpkg-deb -c build-cuda/cuda-keyring.deb
 ```
 
-Check the hash against [NVIDIA's package index](https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64/Packages.gz). Stop if verification fails. Once verified, install the keyring and refresh the local package list.
+The expected digest comes from [NVIDIA's package index](https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64/Packages.gz). Continue only if `sha256sum` reports `OK`.
 
 ```bash
 sudo dpkg -i build-cuda/cuda-keyring.deb
 sudo apt update
 apt-cache policy cuda-toolkit-13-3
+```
+
+### Install the toolkit
+
+```bash
 apt-get -s install cuda-toolkit-13-3
 ```
 
-The last command simulates installation. Check the disk space and any proposed driver changes. The versioned toolkit package keeps the toolkit installation separate from driver selection.
+This simulates installation. Review the proposed packages and disk space before installing the versioned toolkit.
 
 ```bash
 sudo apt install cuda-toolkit-13-3
 dpkg-query -W cuda-toolkit-13-3 cuda-nvcc-13-3
-dpkg-query -L cuda-nvcc-13-3 | grep '/bin/nvcc$'
-type -a nvcc
-nvcc --version
 ```
 
 ### Select the installed toolkit
 
-`dpkg-query -L` lists package files. Expect exactly one line ending in `/bin/nvcc`. The Bash expression below removes that suffix to find the toolkit root.
+`dpkg-query -L` lists the files in the compiler package. Bash removes the `/bin/nvcc` suffix to get the toolkit root.
 
 ```bash
 nvcc_file=$(dpkg-query -L cuda-nvcc-13-3 | grep '/bin/nvcc$')
@@ -129,18 +152,18 @@ The [engine CMake project](https://github.com/dlaszlo/strata/blob/main/engine/CM
 
 ### Choose the GPU architecture
 
-Read the `compute_cap` column from `nvidia-smi` above. For example, compute capability `8.9` becomes `89`. Use the architecture of the GPU that will run the engine. Check the [NVIDIA GPU table](https://developer.nvidia.com/cuda-gpus) if the column is missing.
+Read the `compute_cap` column from `nvidia-smi` above. For example, compute capability `8.9` becomes `89`. Replace `89` below with the value for your GPU. Check the [NVIDIA GPU table](https://developer.nvidia.com/cuda-gpus) if the column is missing.
 
 ```bash
-read -r -p 'CUDA architecture for the target GPU (digits, e.g. 89): ' CUDA_ARCH
+CUDA_ARCH=89
 nvcc --list-gpu-code | grep -Fx "sm_$CUDA_ARCH"
 ```
 
-Continue only if the compiler prints the target you entered. That confirms compiler support. The variable `CUDA_ARCH` remains set for both builds in this shell. Individual engines may have further hardware requirements. These examples target one architecture. A single build also covers multiple cards with that same architecture. For cards with different architectures, check the selected engine's multi-GPU support before building.
+For `89`, the compiler should list `sm_89`. Continue only if it lists your target. The variable `CUDA_ARCH` remains set for both builds in this shell. Individual engines may have further hardware requirements. These examples target one architecture. A single build also covers multiple cards with that same architecture. For cards with different architectures, check the selected engine's multi-GPU support before building.
 
 ### Generate the Ninja files
 
-The configuration below enables the wider set of engines so that you can build additional ones later. `LING32_CUDA_ARCH` controls a separate target and receives the same architecture value.
+This build covers Qwen4, Nano, Inkling, Tess, Comet and Muse. For Ornith and Hy4, use the [second build](#build-the-second-geometry-for-ornith) with the same `CUDA_ARCH`.
 
 ```bash
 cmake -S engine -B build-cuda/q4_lite -G Ninja \
@@ -157,8 +180,6 @@ cmake -S engine -B build-cuda/q4_lite -G Ninja \
   -DSTRATA_ENABLE_CUDA=ON -DSTRATA_GEOMETRY=q4_lite \
   -DSTRATA_BUILD_NEMOCHONK=ON -DSTRATA_BUILD_GLIMMER=ON \
   -DSTRATA_BUILD_COMET=ON -DSTRATA_BUILD_INKLING2=ON \
-  -DSTRATA_BUILD_HY4=ON -DSTRATA_BUILD_HY4_FLASH=ON \
-  -DSTRATA_BUILD_LING32=ON -DLING32_CUDA=ON -DLING32_CUDA_ARCH="$CUDA_ARCH" \
   -DSTRATA_BUILD_TESTS=OFF
 ```
 
@@ -168,21 +189,15 @@ cmake -S engine -B build-cuda/q4_lite -G Ninja \
 - The prefix maps shorten source paths embedded in compiled code. Regenerate CMake's working directories if you move the checkout.
 - The `STRATA_BUILD_*` switches make the other engines available. This run omits the full test suite.
 
-Look for `Configuring done` and `Generating done`. You can inspect the plan before spending time compiling.
-
-```bash
-ninja -C build-cuda/q4_lite -t targets all | grep 'EXECUTABLE_LINKER__strata' | cut -d: -f1
-```
-
-An empty filtered list can mean a different CMake rule name. Try `ninja -C build-cuda/q4_lite -t targets all` without the filter.
+Look for `Configuring done` and `Generating done`.
 
 ## Compile only what you need
 
-For Qwen4 with the CPU image reader, run `ninja -C build-cuda/q4_lite -j 3 strata`. Build the image reader in its own step below. To compile the wider set of engines in one pass, use this command instead. No model weights are required.
+For Qwen4 alone, run `ninja -C build-cuda/q4_lite -j 3 strata`. For the wider set of CUDA engines, run the following command instead.
 
 ```bash
 ninja -C build-cuda/q4_lite -j 3 \
-  strata strata-q36 strata-hy4 strata-ling32 \
+  strata \
   strata-inkling strata-comet strata-nemochonk strata-glimmer
 ```
 
@@ -192,7 +207,7 @@ If a build stops, find the first `FAILED:` line and the compiler diagnostic foll
 
 ## Build the second geometry for Ornith
 
-Keep the first directory. Changing the geometry in place would leave you with just one executable named `strata`. Giving the second build its own directory makes both available at once.
+Use `build-cuda/flash_next` for Ornith and leave `build-cuda/q4_lite` in place.
 
 ```bash
 cmake -S engine -B build-cuda/flash_next -G Ninja \
@@ -214,11 +229,11 @@ cmake -S engine -B build-cuda/flash_next -G Ninja \
 ninja -C build-cuda/flash_next -j 3 strata strata-hy4
 ```
 
-You can omit `strata-hy4` if you only need Ornith. If you already built Hy4 in the first directory, you can use that copy. The Hy4 executable handles its own model dimensions.
+Omit `strata-hy4` if you only need Ornith. Hy4 is a standalone executable with its own model dimensions. The Hy4 server profiles use the copy in `build-cuda/flash_next/`.
 
 ## Build the image reader once
 
-Both model guides use the same CPU reader with different vision weights. It is a separate CMake project under [terminal/tools/vision](https://github.com/dlaszlo/strata/tree/main/terminal/tools/vision). CPU image encoding leaves GPU memory available for the language model. The portable x86-64 build assumes AVX2.
+Ornith and Qwen4 use the same CPU reader with different vision weights. It is a separate CMake project under [terminal/tools/vision](https://github.com/dlaszlo/strata/tree/main/terminal/tools/vision). CPU image encoding leaves GPU memory available for the language model. The portable x86-64 build assumes AVX2.
 
 ```bash
 cmake -S terminal/tools/vision -B build-cuda/vision -G Ninja \
@@ -227,11 +242,10 @@ cmake -S terminal/tools/vision -B build-cuda/vision -G Ninja \
   -DCMAKE_C_FLAGS="-ffile-prefix-map=$PWD/terminal/tools/vision=vision" \
   -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$PWD/terminal/tools/vision=vision" \
   -DSTRATA_VISION_CUDA=OFF -DSTRATA_PORTABLE=ON
-ninja -C build-cuda/vision -n strata-vision
 ninja -C build-cuda/vision -j 3 strata-vision
 ```
 
-The `-n` line previews the jobs. The next one runs them. Turning CUDA off here affects this reader alone.
+Turning CUDA off here affects this reader alone.
 
 ## Check the result before loading weights
 
@@ -249,7 +263,12 @@ Expect `q4_lite` and `flash_next` respectively. The families reported by one pro
 
 ```bash
 for exe in build-cuda/q4_lite/strata build-cuda/flash_next/strata \
-           build-cuda/vision/bin/strata-vision; do
+           build-cuda/vision/bin/strata-vision \
+           build-cuda/q4_lite/nemochonk/strata-nemochonk \
+           build-cuda/q4_lite/src/inkling2/strata-inkling \
+           build-cuda/q4_lite/strata-comet \
+           build-cuda/q4_lite/strata-glimmer \
+           build-cuda/flash_next/strata-hy4; do
   test -x "$exe" || continue
   printf '\n%s\n' "$exe"
   readelf -d "$exe" | grep -E 'RUNPATH|RPATH'
@@ -261,7 +280,7 @@ For the two main builds, look for `$ORIGIN` in the runtime path. The CPU reader 
 
 ## Python tools for the next steps
 
-The model guides use `uvx` to run the Hugging Face CLI and `uv` to create the Strata Python environment. If you already have both, skip the first block. Otherwise, with `pipx` installed above, run these once and reopen your shell if the path changed.
+The model guides use `uvx` to run the Hugging Face CLI and `uv` to manage the Python environment. If you already have both, skip the first block.
 
 ```bash
 pipx install uv
@@ -269,9 +288,10 @@ pipx ensurepath
 export PATH="$(pipx environment --value PIPX_BIN_DIR):$PATH"
 ```
 
-From the repository root, create the environment once. If `terminal/.venv` already exists, inspect its Python version before reusing it and skip the creation line.
+Return to the repository root and create the environment once. If `terminal/.venv` already exists, inspect its Python version before reusing it and skip the creation line.
 
 ```bash
+cd ~/strata
 uv --version
 uvx --version
 uv venv --relocatable --python "$(command -v python3)" terminal/.venv
@@ -284,4 +304,4 @@ The explicit Python path keeps the packages separate from the system Python. The
 
 ## Before you download weights
 
-You now have a way to run a model and read a picture. The next decision is which files to give those programs. [Read the model file guide](/localllm/setup/model-files/) to see why a single release can include dozens of downloads, and why you may only need two.
+[Read the model file guide](/localllm/setup/model-files/) to choose the files for your engine.

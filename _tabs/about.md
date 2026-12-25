@@ -3,10 +3,6 @@ icon: fas fa-info-circle
 order: 4
 ---
 
-This blog covers software development, local language models and the hardware they run on.
+I’m a senior software engineer with a background in enterprise applications and distributed systems. My interests range from low-level programming and retro computing to modern AI.
 
-The blog collects individual posts. The guides are organized by topic and updated as the software changes.
-
-Start with [Local LLM]({{ '/localllm/' | relative_url }}) to build Strata on Ubuntu. Each model guide includes public download sources, explains the file formats and shows how to check the results.
-
-Find [dlaszlo on GitHub](https://github.com/dlaszlo).
+I write about technical topics that interest me and the projects I work on in my spare time. One of them is [Local LLM](/localllm/), a guide to running AI coding agents on a desktop PC.

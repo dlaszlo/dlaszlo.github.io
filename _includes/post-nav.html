@@ -6,12 +6,12 @@
       {% assign later = forloop.index %}
       <nav class="chapter-nav" aria-label="Local LLM chapters">
         {% unless forloop.first %}
-          <a href="{{ chapters[earlier].url | relative_url }}"><small>← Previous</small>{{ chapters[earlier].short | escape }}</a>
+          <a href="{{ chapters[earlier].url | relative_url }}"><small>← Previous</small>{{ chapters[earlier].short | default: chapters[earlier].title | escape }}</a>
         {% endunless %}
         {% if forloop.last %}
           <a href="{{ '/localllm/' | relative_url }}"><small>Back to</small>Local LLM</a>
         {% else %}
-          <a href="{{ chapters[later].url | relative_url }}"><small>Next →</small>{{ chapters[later].short | escape }}</a>
+          <a href="{{ chapters[later].url | relative_url }}"><small>Next →</small>{{ chapters[later].short | default: chapters[later].title | escape }}</a>
         {% endif %}
       </nav>
       {% break %}

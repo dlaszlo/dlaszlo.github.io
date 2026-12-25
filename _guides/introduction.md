@@ -9,11 +9,7 @@ permalink: /localllm/introduction/
 
 {% include chapter.html %}
 
-A local coding assistant runs a language model on hardware you control. A single request can include source files, stack traces, terminal output and screenshots. Keeping that data on your machine is one reason to run the model locally. Another is being able to keep a version that works well for your projects.
-
-This guide starts from a clean Ubuntu installation. It explains how to choose an inference runtime, build the engines and prepare models for text and image input. The longer-term goal is to support several coding agents on one desktop.
-
-Throughout this guide, `~/strata` is the project directory. In Bash, `~` expands to your home directory. We build the programs in `build-cuda/` and keep each model in a separate directory under `models/`. The [directory map](/localllm/setup/model-files/#where-the-files-go) shows how the pieces fit together.
+A coding assistant can process source files, stack traces, terminal output and screenshots in a single request. Running the model locally gives developers control over where that data is processed and which version of the model handles it. The main constraints are memory capacity, inference speed and the quality of the available models.
 
 ## Local inference and privacy
 
@@ -59,24 +55,23 @@ An inference runtime loads the model and executes it on the available hardware. 
 | [Ollama](https://docs.ollama.com/quickstart) | You want a short command-line path to running a supported model and using a local API. |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | You have a compatible GGUF file and want direct control over CPU and GPU placement, context and the server. |
 | [vLLM](https://docs.vllm.ai/en/latest/getting_started/quickstart/) | You are evaluating a server for multiple concurrent requests on supported hardware. |
-| [Strata](https://github.com/dlaszlo/strata) | You want to build model-specific engines, inspect how weights are prepared and choose how to distribute inference work. |
+| [Strata](https://github.com/Niko1221/Strata) | You want to build model-specific engines, inspect how weights are prepared and choose how to distribute inference work. |
 
 Check support for the exact architecture, weight format, vision components and hardware before choosing a runtime. A model that works in one engine may need different files in another.
 
 ## Requirements for agentic development
 
-The goal is to use a local coding assistant for everyday work in existing repositories. In an **agentic workflow**, the assistant can inspect the code, propose a change, edit files, run tests and use the results to decide what to do next.
+In an **agentic workflow**, the result of one action determines what the assistant does next. A failed test might send it back to the source code several times. Each round adds more text to the conversation and more work for the model.
 
 The [reference desktop](#hardware-used-for-this-guide) has 64 GB of system memory and two GPUs with 16 GB and 8 GB of VRAM. Given the size of the selected models and the memory needed for long conversations, I budget for **one large language model at a time**. The agents take turns.
 
 - **Start in any repository.** Launch the assistant from the project directory without adding configuration files or scripts to the project.
+- **Keep a 256K context window for every model.** Each development profile must support 262,144 tokens so that source files, tool results and the conversation can share the same budget when switching models. The generated reply also counts towards this limit.
 - **Delegate when useful.** Let one agent handle a small fix. For a larger change, let it ask another agent to implement or review part of the work. Two agents can use the same model with separate conversations.
 - **Switch models without losing the task.** Unload the current model before loading the next one. Keep each agent’s history and reuse previously processed context when the engine supports it.
 - **Verify changes.** Give agents access to the files and commands they need, with separate permissions for reading, editing and running tests. A reviewer can work with read-only access and use a vision-capable model to inspect screenshots.
 
 ### Agent roles
-
-Start with one general-purpose agent. Split the work when a separate conversation, a different model or a narrower set of permissions would help.
 
 | Role | Responsibility | What it returns |
 |---|---|---|
@@ -106,7 +101,7 @@ Measure a model switch separately. Time the entire Nano → Qwen4 → Nano task,
 
 ## Hardware used for this guide
 
-I built Strata on this desktop. The configuration illustrates how GPU memory and data transfer speeds affect model placement. Your machine can differ.
+The measurements in this guide come from this desktop.
 
 | Component | Configuration |
 |---|---|
@@ -125,7 +120,7 @@ The monitor connects to the integrated Intel GPU. Neither NVIDIA card drives a d
 
 The [motherboard specifications](https://www.gigabyte.com/Motherboard/B660M-GAMING-X-AX-DDR4-rev-1x/sp) explain why two full-length PCIe slots can behave differently. The CPU supplies 16 lanes to the upper slot, which holds the RTX 4070 Ti SUPER. The RTX 4060 uses the lower slot, wired for four lanes through the chipset. When an engine transfers weights from system RAM during inference, the choice of slot can affect how long the GPU waits for data.
 
-System memory bandwidth matters for the same reason. Enabling the memory kit’s XMP profile in the firmware raised the transfer rate on this machine from 2400 to 3200 MT/s. That figure is the data rate of the memory, measured in millions of transfers per second.
+System memory bandwidth matters for the same reason.
 
 ### Linux DMA configuration
 
@@ -137,53 +132,6 @@ In a separate transfer test, copying data from pinned system memory to the RTX 4
 
 Passthrough reduces DMA isolation for affected devices. I include this setting to explain the measurements. **Leave your system defaults in place to follow the guide.**
 
-## Architecture of the local setup
+## From requirements to architecture
 
-I chose [this Strata fork](https://github.com/dlaszlo/strata) for its model-specific engines and control over weight placement. The assistant, the model router and the inference engine each have a separate job. You can test each one independently.
-
-```text
-Pi · conversation, project access and tool permissions
-  ↓  messages, tool definitions and optional images
-llama-swap · optional model routing
-  ↓  request to the selected local server
-Strata server · chat template, tokenizer and image reader
-  ↓  token IDs and optional image embeddings
-Inference engine · model weights and conversation cache
-  ↑  generated tokens returned to the server
-```
-
-1. **The coding assistant** manages the conversation. A client such as [Pi](https://pi.dev/) describes tools the model can request, such as reading a file or running a command. An agent harness is the software that manages this loop.
-2. **The optional router** selects a backend by model name. [llama-swap](https://github.com/mostlygeek/llama-swap) can start the requested server and unload another one to free memory. For one model, a client can connect directly to its server.
-3. **The server** formats the messages according to the model's chat template. Its tokenizer turns that text into token IDs. When you attach a screenshot, a compatible image reader also supplies numerical representations of the image.
-4. **The engine** runs the model on the available hardware. The server decodes the resulting tokens and returns text or a structured request to use a tool.
-5. **The client** decides whether the requested action is allowed. For example, it can run a test and send the output back to the model for the next turn.
-
-In the Nano → Qwen4 → Nano example, keeping Nano’s conversation and saving its computed state solve different problems. The client can resend the history after Nano reloads. If the engine also saved a compatible checkpoint, it can skip processing the matching part of that history again. This can save time on long conversations even though the model weights still have to load.
-
-This separation helps with debugging. If a standalone engine can generate text but the assistant cannot open a test file, check the client's working directory and tool permissions first. If a model loads as text only, check the image reader and the server's model configuration before rebuilding the engine.
-
-## Model selection
-
-The models illustrate different installation paths. Choose just one to start.
-
-| Model | Why start here? | What you will check |
-|---|---|---|
-| [Ornith 1.5 35B A3B](/localllm/setup/ornith/) | Both the language and image weights are ready to use. It is the shorter route. | File checksums, tokenizer export and an image encoded on the CPU. |
-| [Qwen4 35B A3B](/localllm/setup/qwen4/) | The published weights need rearranging for Strata. This is the more useful route for understanding conversion. | Which original files remain necessary, how to prepare a prediction layer and what a screenshot looks like to the model. |
-| [Mistral 5 Nano](/localllm/setup/nano/) | Start with the original NemoChonk weights. | Locate language and image tensors in the source checkpoint. |
-
-Other candidates for the same setup include **Tess 4.5**, **Inkling 2 Mini**, **Hy4 Flash**, **Comet 60B** and **Muse Glimmer 1.5**.
-
-## Check the budget before downloading
-
-The build chapter uses Ubuntu 26.04 on x86-64, a working NVIDIA driver and CUDA. The commands in that chapter show how to identify your own GPU. These are the disk estimates for the releases used here.
-
-- **Ornith** needs about 22 GiB of free space for the two downloads and the small tokenizer export.
-- **Qwen4** needs about 70 GiB for the downloads and conversion outputs together. The build directory and optional experiments need additional room.
-- **Nano** needs about 59 GiB for the source checkpoint alone. Allow roughly 130 GiB if you also convert it on the same drive.
-
-Disk space, system RAM and GPU memory are separate budgets. At run time, the engine needs space for weights, temporary calculations and the state of the conversation. A longer context can consume more memory even when the weight files stay the same size.
-
-## Where to go next
-
-[Build Strata](/localllm/setup/strata/) to get the executables. Then [learn to read a model release](/localllm/setup/model-files/) before picking files. If you have already built the engine, you can start with the file guide.
+The [system architecture](/localllm/architecture/) shows which component owns the conversation, which one executes tools and how a single desktop can serve several models in turn.

@@ -2,24 +2,21 @@
 title: "Ornith 1.5 with vision"
 description: "Check two ready-made GGUF files, extract the tokenizer and test image encoding before starting the language model."
 date: 2026-12-22 16:00:00 +0100
-step: 4
+step: 5
 model: true
 short: Ornith 1.5
 permalink: /localllm/setup/ornith/
-image:
-  path: /assets/img/ornith.svg
-  alt: "An origami bird and a grid of image patches"
 ---
 
 {% include chapter.html %}
 
-Ornith 1.5 comes as two ready-to-use GGUF files. The larger one contains the language model. The smaller one lets the image reader turn pixels into vectors that the language model understands.
+[Ornith AI’s Ornith 1.5 35B A3B](https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B) is a reasoning model for tasks that include writing code and using tools in a terminal. Its training process generated new tasks and evaluated different ways of solving them. The team reports results for both terminal work and repository changes.
 
-You can leave both sets of weights in their original format. The only export you need is a small tokenizer for the server. You can also test the image reader before loading the language model.
+The model has about **35 billion parameters**, with about **3 billion active per token**, and supports a 262,144-token context. It’s a practical first model for combining code and screenshots. Ornith AI supplies both the language model and image projector as ready-to-use GGUF files. The only preparation step is to export the tokenizer.
 
 ## Choose the right executable
 
-Follow [Building Strata from source](/localllm/setup/strata/) first. Start in `~/strata`, the checkout used throughout this guide. The Python environment and `uvx` from that guide are used below.
+Follow [Building Strata from source](/localllm/setup/strata/) first. Start in `~/strata`, the checkout used throughout this guide.
 
 ```bash
 cd ~/strata
@@ -28,22 +25,22 @@ test -x build-cuda/vision/bin/strata-vision && echo 'Reader found'
 terminal/.venv/bin/python --version
 ```
 
-The first line should identify `flash_next`. That's the main executable used for this profile. If it reports `q4_lite`, check the directory. Both binaries have the same filename.
+Expect `flash_next` from `--geometry`. The Qwen4 build in `q4_lite/` has the same executable name.
 
 ## What to download
 
-Download the [Ornith AI Q4_K_M release](https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B-GGUF). The model name describes roughly 35 billion parameters in total and 3 billion active per token. A mixture-of-experts model selects only some of its experts for each token, but the weights of the other experts still need storage.
+The [Ornith AI Q4_K_M release](https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B-GGUF) provides both files.
 
 | File | Size in bytes | Used by |
 |---|---:|---|
 | `Ornith-1.5-35B-Q4_K_M.gguf` | 21,713,463,040 | The main engine, for language generation |
 | `mmproj-Ornith-1.5-35B-BF16.gguf` | 902,822,240 | The CPU image reader, for image encoding and projection |
 
-GGUF holds both tensors and metadata. `Q4_K_M` is a mixed quantization preset for the language weights. `BF16` is a 16-bit floating-point format used by the vision file. The two files do different jobs. The matching projector matters even if another model's projector has the same output width.
+`Q4_K_M` mixes quantization formats across the language weights. The vision file stores its weights in 16-bit `BF16`.
 
 ### Create the model directory and download both files
 
-Allow at least 22 GiB of free disk space. Run these commands from the Strata checkout. Bash expands `$PWD` to the current directory. Keep using the same shell so the variables remain available.
+Allow at least 22 GiB of free disk space. Keep the same shell open so the variables remain available.
 
 ```bash
 ORNITH_PREP="$PWD/models/ornith-1.5-35b-a3b"
@@ -51,7 +48,7 @@ mkdir -p -- "$ORNITH_PREP"
 df -h "$ORNITH_PREP"
 ```
 
-The following command downloads only the model and its matching projector. The revision selects the files listed in [Strata's installer](https://github.com/dlaszlo/strata/blob/main/terminal/setup.py). If you already have both files, skip to the checks and set the variables there to their actual locations.
+The revision pins the pair listed in [Strata's installer](https://github.com/dlaszlo/strata/blob/main/terminal/setup.py).
 
 ```bash
 uvx --from huggingface-hub hf download ornith-ai/Ornith-1.5-35B-A3B-GGUF \
@@ -79,16 +76,13 @@ Both files should report `OK`. If either fails, check the filename, revision and
 
 The server translates text into token IDs before sending it to the engine. A tokenizer defines the vocabulary, the rules for joining pieces and the special IDs used by the model. The chat template describes how turns in a conversation become a single prompt.
 
-The [tokenizer tool](https://github.com/dlaszlo/strata/blob/main/terminal/tools/strata_tokenizer.py) reads that data from the language GGUF. Give it a parent directory. It creates a `tokenizer/` subdirectory there. Check for an existing export before running it.
+The [tokenizer tool](https://github.com/dlaszlo/strata/blob/main/terminal/tools/strata_tokenizer.py) reads that data from the language GGUF. Give it a parent directory. It creates a `tokenizer/` subdirectory there. The command preserves an existing export.
 
 ```bash
-if test -e "$ORNITH_PREP/tokenizer"; then
-  echo 'An export already exists. Inspect it before replacing it.'
-else
+test -e "$ORNITH_PREP/tokenizer" ||
   terminal/.venv/bin/python terminal/tools/strata_tokenizer.py \
     --gguf "${ORNITH_MODEL:?Set ORNITH_MODEL}" \
     --out "${ORNITH_PREP:?Set ORNITH_PREP}" --check
-fi
 ls -lh "$ORNITH_PREP/tokenizer"
 ```
 
@@ -100,7 +94,7 @@ The image reader uses the encoder and projector inside `mmproj` to turn patches 
 
 ### Test the image reader on its own
 
-A checksum establishes which file you have. To check that the compiled reader can use it, feed it a real PNG. The Strata checkout contains a convenient 128 × 128 icon. Run this from the source root, with `VISION_FILE` set in the previous step. The small test directory must be new.
+For a first installation, [start the server](#start-the-server) and use its image test. To isolate a reader problem, use the 128 × 128 icon in the Strata checkout to test the CPU image reader with the downloaded projector. `mktemp` creates a temporary output directory.
 
 ```bash
 (
@@ -129,8 +123,6 @@ The reader accepts commands on standard input. `ENC` requests an encoding and `Q
 
 For this PNG, expect `READY 2048 own` followed by `OK 16 4 4` and a time in milliseconds. The 16 vectors form a 4 × 4 grid. The 300-token setting is a ceiling for this test. The actual count depends on the image and the reader settings.
 
-This proves that the CPU reader turns an image into usable rows of numbers. To test the full path later, use the server to send two images with different labels that do not appear in the prompt or filenames. Swap their order and check that the answers follow the images.
-
 ## What to keep
 
 After the download and tokenizer export, the [model directory](/localllm/setup/model-files/#where-the-files-go) contains two GGUF files and one generated directory.
@@ -151,4 +143,6 @@ After the download and tokenizer export, the [model directory](/localllm/setup/m
 - **Server** — `$ORNITH_PREP/tokenizer/` contains the [text and chat formatting files](/localllm/setup/model-files/#the-tokenizer-files). You can recreate them from the language GGUF.
 - **Image reader** — `VISION_FILE` points to the smaller GGUF. Enable `--vision` for the engine and configure the server to use `strata-vision` with this projector.
 
-If you used existing GGUF files in another directory, only `tokenizer/` needs to appear here. Keep the original paths for both GGUF files in your configuration.
+## Start the server
+
+Continue with [Understanding the Strata server](/localllm/setup/server-basics/) or go directly to the [Ornith profile](/localllm/setup/server/).

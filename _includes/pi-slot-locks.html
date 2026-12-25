@@ -1,0 +1,7 @@
+<figure class="pi-slot-locks" aria-label="Four cached conversations, ordered by most recent request.">
+  <b>Request</b><b>Newest to oldest</b><b>Replaced</b>
+  <span>A, B, C, D</span><span class="held">D C B A</span><span>None</span>
+  <span>A again</span><span class="held">A D C B</span><span>None</span>
+  <span>E</span><span class="held">E A D C</span><span class="busy">B</span>
+  <figcaption>Each letter is a conversation. Returning to A moves it to the front. When E arrives, B is the oldest idle entry, so E takes its slot.</figcaption>
+</figure>

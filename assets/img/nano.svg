@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+<title>Four weight shards feeding a single model beneath a mountain range</title>
+<defs>
+<radialGradient id="night">
+<stop stop-color="#712e42"/>
+<stop offset="1" stop-color="#081427"/>
+</radialGradient>
+<linearGradient id="metal" x2="0.9" y2="0.8">
+<stop stop-color="#efffff"/>
+<stop offset=".48" stop-color="#ff9974"/>
+<stop offset="1" stop-color="#712e42"/>
+</linearGradient>
+<pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+<path d="M60 0H0V60" fill="none" stroke="#ff9974" opacity=".07"/>
+<circle r="2" fill="#ff9974" opacity=".25"/>
+</pattern>
+</defs>
+<path fill="url(#night)" d="M0 0h1200v630H0z"/>
+<path fill="url(#grid)" d="M0 0h1200v630H0z"/>
+<g fill="none" stroke="#ff9974" stroke-width="1.5" opacity=".23">
+<circle cx="600" cy="315" r="262" stroke-dasharray="3 11"/>
+<circle cx="600" cy="315" r="288" stroke-dasharray="110 34 3 12"/>
+<path d="M81 90h18m-9 -9v18"/>
+<path d="M1101 90h18m-9 -9v18"/>
+<path d="M81 540h18m-9 -9v18"/>
+<path d="M1101 540h18m-9 -9v18"/>
+</g>
+<defs>
+<linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff0a5"/><stop offset="1" stop-color="#ff6353"/></linearGradient>
+<linearGradient id="slope" x2=".15" y2="1"><stop stop-color="#ff9165"/><stop offset="1" stop-color="#b53150"/></linearGradient>
+</defs>
+<circle cx="640" cy="228" r="141" fill="url(#sun)"/>
+<g fill="none" stroke="#ffb267" stroke-width="3" opacity=".6">
+<path d="M140 193H385Q424 193 424 167C424 136 379 138 379 165M78 219H338M800 250H1009Q1030 250 1030 232C1030 207 995 210 995 229M866 275H1113"/>
+</g>
+<g stroke="#281934" stroke-width="3" stroke-linejoin="round">
+<path fill="#ba4760" d="M193 399L415 224L537 337L735 185L978 399Z"/>
+<path fill="url(#metal)" d="M193 399L415 224L343 399Z"/>
+<path fill="#792849" d="M735 185L978 399H818Z"/>
+<path fill="#ff865b" d="M735 185L607 399H481Z"/>
+<path fill="url(#slope)" d="M294 399L552 140L812 399Z"/>
+<path fill="#9d294b" d="M552 140L667 399H812Z"/>
+<path fill="#ffcc86" d="M294 399L552 140L419 332Z"/>
+<path fill="#ff965f" d="M552 140L470 268L538 229L578 256L613 238L669 257Z"/>
+<path fill="#fff2cb" d="M552 140L418 275L501 235L538 229L578 256Z"/>
+<path fill="#ff784c" d="M604 399L827 282L1016 399Z"/>
+<path fill="#ffcb7a" d="M604 399L827 282L727 399Z"/>
+<path fill="#a82a46" d="M827 282L849 399H1016Z"/>
+</g>
+<g stroke="#ffc280" stroke-width="4" fill="none">
+<path d="M379 413V436L420 477H569M526 413V436L569 477M674 413V436L631 477M821 413V436L780 477H631"/>
+</g>
+<g fill="#ffd994"><circle cx="379" cy="414" r="7"/><circle cx="526" cy="414" r="7"/><circle cx="674" cy="414" r="7"/><circle cx="821" cy="414" r="7"/></g>
+<rect x="564" y="441" width="72" height="72" rx="10" stroke="#ffc690" stroke-width="4" fill="#8b2945"/>
+<rect x="579" y="456" width="42" height="42" rx="4" fill="url(#sun)"/>
+</svg>

@@ -1,0 +1,1 @@
+[Start the server](#start-the-server) with the selected copy and repeat the [API and GPU checks](#verify-the-loaded-model). Compare the same requests using the [measurement procedure](/localllm/setup/server-basics/#comparing-profiles). To return to the original, stop the server, set `PROFILE="$BASE"` and start it again.

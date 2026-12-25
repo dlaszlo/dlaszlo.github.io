@@ -1,0 +1,37 @@
+{% capture actors %}<div class="switch-head"><b>User</b><b>llama-<wbr>swap</b><b>Nano</b><b>Qwen4</b><b>Disk</b></div>{% endcapture %}
+<figure class="model-switch" aria-label="The user requests a plan from Nano, a patch from Qwen4 and a review from Nano. Each engine saves its own checkpoint before exit. Nano restores its matching prefix on the review request.">
+  <div class="switch-phase">1 · Plan the change</div>
+  {{ actors }}
+  <div class="switch-events">
+    <span class="user"><b>Ask for a plan</b></span>
+    <span class="nano"><b>Start Nano</b></span>
+    <span class="nano"><b>Send task</b></span>
+    <span class="nano back"><b>Return plan</b></span>
+    <span class="user back"><b>Show plan</b></span>
+  </div>
+  <div class="switch-phase">2 · Switch to Qwen4 for implementation</div>
+  {{ actors }}
+  <div class="switch-events">
+    <span class="user"><b>Request patch</b></span>
+    <span class="nano"><b>Stop Nano</b></span>
+    <span class="nano-file disk"><b>Save Nano prefix</b></span>
+    <span class="nano back"><b>Nano exits</b></span>
+    <span class="qwen"><b>Start Qwen4</b></span>
+    <span class="qwen"><b>Send task and plan</b></span>
+    <span class="qwen back"><b>Return patch</b></span>
+    <span class="user back"><b>Show patch</b></span>
+  </div>
+  <div class="switch-phase">3 · Return to Nano for review</div>
+  {{ actors }}
+  <div class="switch-events">
+    <span class="user"><b>Ask for review</b></span>
+    <span class="qwen"><b>Stop Qwen4</b></span>
+    <span class="qwen-file disk"><b>Save Qwen4 state</b></span>
+    <span class="qwen back"><b>Qwen4 exits</b></span>
+    <span class="nano"><b>Start Nano</b></span>
+    <span class="nano"><b>History + patch</b></span>
+    <span class="nano-file disk back"><b>Restore Nano prefix</b></span>
+    <span class="nano back"><b>Return review</b></span>
+    <span class="user back"><b>Show review</b></span>
+  </div>
+</figure>
