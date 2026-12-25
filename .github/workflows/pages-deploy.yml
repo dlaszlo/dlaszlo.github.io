@@ -1,14 +1,6 @@
 name: "Build and Deploy"
 on:
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - .gitignore
-      - README.md
-      - LICENSE
-
-  # Allows you to run this workflow manually from the Actions tab
+  # Optional fallback for sites configured to deploy with GitHub Actions.
   workflow_dispatch:
 
 permissions:

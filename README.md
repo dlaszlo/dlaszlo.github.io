@@ -27,13 +27,40 @@ Write for someone starting with a clean Ubuntu installation. Every required inpu
 
 Document the actual source, download, checksums, disk usage, input and output formats, engine geometry and runtime files. Include the matching vision components and a reader check where supported. Record any missing support explicitly. Distinguish testing the image reader from testing a model response.
 
-## Check and deploy
+## Publish a local build
+
+The `main` branch contains the source. GitHub Pages serves the root of `gh-pages`, which contains the generated site and an empty `.nojekyll` file. Commit and push your source changes to `main` first. The optional Actions workflow has no push trigger.
+
+Run from the root of the source checkout. Use a separate production directory so the preview server can keep using `_site`.
 
 ```bash
-JEKYLL_ENV=production bundle exec jekyll build
-bundle exec htmlproofer _site --disable-external
+JEKYLL_ENV=production bundle exec jekyll build --destination .site-production &&
+  bundle exec htmlproofer .site-production --disable-external
 ```
 
-Before the first deployment, open **Settings → Pages → Build and deployment** and [set Source to GitHub Actions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site). The workflow uses the locked gems and checks out the browser assets submodule. The Pages workflow builds updates to `main` and checks internal links before deployment.
+Continue only if both commands succeed. For the first publication from a new checkout, clone the existing publication branch once.
+
+```bash
+git clone --single-branch --branch gh-pages "$(git remote get-url origin)" .publish
+```
+
+Keep `.publish` exclusively for generated files. The sync removes obsolete pages from that copy. Check the staged changes before committing.
+
+```bash
+git -C .publish pull --ff-only
+test -s .site-production/index.html &&
+  test "$(git -C .publish branch --show-current)" = gh-pages &&
+  touch .site-production/.nojekyll &&
+  rsync -a --delete --exclude=.git .site-production/ .publish/
+git -C .publish add -A
+git -C .publish diff --cached --stat
+```
+
+```bash
+git -C .publish commit -m "Publish site from $(git rev-parse --short HEAD)"
+git -C .publish push origin gh-pages
+```
+
+In **Settings → Pages**, keep [Deploy from a branch](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) set to `gh-pages` and `/ (root)`. GitHub handles delivery of the static files.
 
 The starter code is derived from [Chirpy Starter](https://github.com/cotes2020/chirpy-starter) under the MIT license. The starter license applies to the software. Articles and illustrations are original site content.

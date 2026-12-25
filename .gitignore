@@ -6,6 +6,8 @@ vendor
 .jekyll-cache
 .jekyll-metadata
 _site
+.site-production/
+.publish/
 
 # RubyGems
 *.gem
