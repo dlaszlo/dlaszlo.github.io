@@ -22,7 +22,8 @@ This chapter uses [Bubblewrap](https://github.com/containers/bubblewrap) to star
 | Other checkouts and personal files | Hidden unless you start Pi in a parent directory that contains them |
 | Agent definitions, extensions, npm packages and model catalog | Read-only |
 | Session history | Read and write in a separate store for this project |
-| Home directory | A read-only view showing only the path to the project when it is under your home directory |
+| `~/.agents/` | Read-only, including shared skills and their supporting files |
+| Rest of the home directory | Hidden except for the path to the project and the files listed above |
 | Pi runtime, temporary files and tool caches | Private working space under `/run/pi` for the lifetime of the process |
 | Network | Internet, LAN and local services, including llama-swap and SearXNG |
 
@@ -101,6 +102,7 @@ pi() (
     --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
     --proc /proc --dev /dev --dir /tmp \
     --tmpfs "$agent" --tmpfs /run/pi/tmp --tmpfs /run/pi/cache \
+    --ro-bind-try "$HOME/.agents" "$HOME/.agents" \
     --ro-bind-try "$HOME/.local/bin/uv" /opt/tools/uv \
     --ro-bind-try "$HOME/.local/bin/uvx" /opt/tools/uvx \
     --ro-bind "${nodebin%/bin}" /opt/node "${mounts[@]}" \
@@ -149,6 +151,12 @@ The parentheses give the function its own shell environment. `pwd -P` resolves t
 The SHA-256 digest of the directory path selects a folder under `~/.pi/sandbox-sessions`. Bubblewrap mounts that folder at `/run/pi/agent/sessions` inside the sandbox. This is the only persistent writable mount besides the project. Tools in the sandbox can also access that session store. The same directory gets the same history on the next launch. Moving the project changes the digest. Each process can read the other sandboxed sessions for its own project.
 
 The global history stays outside. Pi’s conversation files and [Strata’s model checkpoints](/localllm/setup/pi-checkpoints/) serve different purposes. Resuming a conversation restores its session ID. Whether Strata can reuse a saved prefix also depends on the model, the available slots and the prompt.
+
+### Shared skills
+
+Pi discovers skills under `~/.agents/skills/` when it starts. For example, a skill named `review` in `~/.agents/skills/review/SKILL.md` appears as `/skill:review`. In Pi, type `/skill:` to see the available commands.
+
+`--ro-bind-try` makes the entire `~/.agents/` directory readable at the same path and skips it if it does not exist. Keep credentials out of this directory. A skill can read its helper scripts, but those scripts still need their dependencies inside the sandbox and a writable location for any output.
 
 ### Local models and the API key
 
@@ -199,6 +207,19 @@ git status --short. Report both results. Do not edit any files.
 ```
 
 Look for a developer tool call and the value `1`. A clean repository produces no lines from Git. Exit Pi with `/quit` and run `pi --continue` from the same directory to reopen the conversation.
+
+## Update Pi
+
+The sandbox mounts the active Node.js installation read-only. Pi can detect a new release, but `pi update` cannot replace the installed files from inside the sandbox.
+
+Exit Pi with `/quit`. Run both commands from the project directory in the same Bash terminal.
+
+```bash
+pi --no-sandbox update
+pi --version
+```
+
+The Bash function runs only the update outside Bubblewrap. The second command checks the version the sandbox will use. If you have several Node.js versions installed through nvm, each has its own global npm packages.
 
 ## Run one session outside the sandbox
 
