@@ -48,6 +48,8 @@ Setting a password alone does not start the server. With the daemon running and 
 
 **Access matters.** [Direct connections](https://paseo.sh/docs/security) need a trusted, encrypted route. Keep the daemon off the public internet. Paseo can open terminals with the daemon user’s permissions. The [Bash sandbox function](/localllm/setup/pi-sandbox/) does not apply when Paseo launches the Pi executable directly. For the trial, I ran the daemon itself inside Bubblewrap with one project mounted.
 
+To sandbox just the Pi process, [Paseo supports a command override](https://paseo.sh/docs/providers/custom). Set the Pi provider’s command to the executable from [chapter 33](/localllm/setup/pi-sandbox/#install-the-launcher), using its full path on the daemon host. The daemon needs the nvm tools on its PATH and must launch from the project directory. Verify that a Pi shell command prints `1` for `printenv PI_SANDBOX` and cannot see the host’s `~/.bashrc`. This check covers the Pi process only. Other Paseo terminals retain the daemon’s permissions.
+
 ## Other options
 
 - [tmux](https://github.com/tmux/tmux/wiki/Getting-Started) also keeps a terminal alive. Use `tmux new -s coding` on the PC, start Pi inside it and reconnect over SSH with `tmux attach -t coding`.

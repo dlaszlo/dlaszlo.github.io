@@ -110,7 +110,9 @@ pi mcp login tavily
 pi mcp list
 ```
 
-After you approve access in the browser, look for `tavily: connected, 5 tools (direct, global)`. The setting applies to your user account across projects. Direct exposure makes all five tools available to the model. Search finds pages, extract reads them, map lists URLs, crawl reads multiple pages and research runs a separate hosted research task. [Credit costs](https://docs.tavily.com/documentation/api-credits) vary by operation.
+If you already use the [Bubblewrap launcher](/localllm/setup/pi-sandbox/#mcp-servers), run these commands from the project root. Registration and login then apply to that sandbox profile. Other projects keep their own server lists. The local SearXNG setup above works without MCP.
+
+After you approve access in the browser, look for `tavily: connected, 5 tools (direct, global)`. Without the sandbox, this registration applies across projects for your user account. Direct exposure makes all five tools available to the model. Search finds pages, extract reads them, map lists URLs, crawl reads multiple pages and research runs a separate hosted research task. [Credit costs](https://docs.tavily.com/documentation/api-credits) vary by operation.
 
 Check the credit balance in your Tavily dashboard before and after the [release lookup](#verify-web-search-in-pi). Start a fresh session with Mistral 5 Nano, high reasoning effort and the two Tavily tools.
 
